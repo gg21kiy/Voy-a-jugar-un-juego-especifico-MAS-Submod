@@ -1,0 +1,7 @@
+.nomedia
+*.rpyc
+*.rpyb
+__pycache__/
+*.py[cod]
+.DS_Store
+Thumbs.db

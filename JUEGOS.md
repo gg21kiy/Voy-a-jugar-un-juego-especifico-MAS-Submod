@@ -1,112 +1,115 @@
 # 🎮 Catálogo de Juegos Compatibles
 
-A continuación se detalla la lista completa de videojuegos que el submod reconoce actualmente. En el cuadro de diálogo, puedes introducir el **nombre principal** o usar cualquiera de los **alias y abreviaturas** indicados (`en este formato`).
+A continuación se detalla la lista completa de videojuegos que el submod reconoce actualmente (**75 entradas**). En el cuadro de diálogo, puedes introducir el **nombre principal**, usar cualquiera de los **alias y abreviaturas** indicados (`en este formato`) o seleccionarlo directamente desde el menú por categorías.
 
 > [!NOTE]
-> **Expansión Continua:** Este catálogo se actualiza regularmente. Ten en cuenta que algunos términos detectan **sagas completas** (como *Pokémon* o *Persona*), mientras que otros activan diálogos para **entregas específicas** (como *Helldivers 2* o *Cyberpunk 2077*).
+> **Normalización inteligente:** No hace falta preocuparse por mayúsculas, tildes ni signos de puntuación (`Pokémon`, `Garry's Mod`, `Counter-Strike`, `Plants vs. Zombies`, `CS:GO`, etc. se reconocen automáticamente).
+>
+> Este archivo se genera automáticamente desde `CATALOGO_JUEGOS` con `python3 tools/test_y_generar_juegos.py --generar-md`.
 
 ---
 
 ### 👻 Terror y Tensión
-* **Five Nights at Freddy's** (`fnaf`, `five nights at freddy`)
-* **FNAF: Security Breach** (`security breach`, `fnaf sb`) ➔ [🆕 v1.5.0](https://github.com/gg21kiy/Voy-a-jugar-un-juego-especifico-MAS-Submod/releases/tag/1.5.0)
-* **Resident Evil**
-* **Resident Evil 4** (`resident evil 4`, `re4`) ➔ [🆕 v1.5.0](https://github.com/gg21kiy/Voy-a-jugar-un-juego-especifico-MAS-Submod/releases/tag/1.5.0)
-* **Silent Hill**
-* **Outlast**
-* **Subnautica** (`subnautica`) ➔ [🆕 v1.5.0](https://github.com/gg21kiy/Voy-a-jugar-un-juego-especifico-MAS-Submod/releases/tag/1.5.0)
-* **Omori**
-* **Hello Neighbor** (`hello neighbour`, `hello neighbor`)
+* **FNAF: Security Breach** (`security breach`, `fnaf sb`, `fnaf security breach`) ➔ [🔹 v1.5.0](https://github.com/gg21kiy/Voy-a-jugar-un-juego-especifico-MAS-Submod/releases/tag/1.5.0)
+* **Five Nights at Freddy's** (`fnaf`, `five nights at freddys`, `five nights at freddy`)
+* **Resident Evil 4** (`resident evil 4`, `re4`, `re 4`) ➔ [🔹 v1.5.0](https://github.com/gg21kiy/Voy-a-jugar-un-juego-especifico-MAS-Submod/releases/tag/1.5.0)
+* **Resident Evil** (`resident evil`, `biohazard`)
+* **Silent Hill** (`silent hill`)
+* **Outlast** (`outlast`)
+* **Subnautica** (`subnautica`) ➔ [🔹 v1.5.0](https://github.com/gg21kiy/Voy-a-jugar-un-juego-especifico-MAS-Submod/releases/tag/1.5.0)
+* **Omori** (`omori`)
+* **Hello Neighbor** (`hello neighbor`, `hello neighbour`)
 * **Poppy Playtime** (`poppy playtime`, `huggy wuggy`) ➔ [🔹 v1.4.0](https://github.com/gg21kiy/Voy-a-jugar-un-juego-especifico-MAS-Submod/releases/tag/1.4.0)
-* **Bendy and the Ink Machine** (`bendy`) ➔ [🔹 v1.4.0](https://github.com/gg21kiy/Voy-a-jugar-un-juego-especifico-MAS-Submod/releases/tag/1.4.0)
+* **Bendy and the Ink Machine** (`bendy`, `bendy and the ink machine`) ➔ [🔹 v1.4.0](https://github.com/gg21kiy/Voy-a-jugar-un-juego-especifico-MAS-Submod/releases/tag/1.4.0)
 
 ---
 
 ### 🌍 Mundo Abierto, Sandbox y Construcción
-* **Grand Theft Auto** (`gta`, `grand theft auto`)
-* **GTA V** (`gta 5`, `gta v`) ➔ [🆕 v1.5.0](https://github.com/gg21kiy/Voy-a-jugar-un-juego-especifico-MAS-Submod/releases/tag/1.5.0)
-* **GTA Online** (`gta online`, `gtao`) ➔ [🆕 v1.5.0](https://github.com/gg21kiy/Voy-a-jugar-un-juego-especifico-MAS-Submod/releases/tag/1.5.0)
-* **GTA San Andreas** (`san andreas`, `gta sa`) ➔ [🆕 v1.5.0](https://github.com/gg21kiy/Voy-a-jugar-un-juego-especifico-MAS-Submod/releases/tag/1.5.0)
-* **GTA Vice City** (`vice city`, `gta vc`) ➔ [🆕 v1.5.0](https://github.com/gg21kiy/Voy-a-jugar-un-juego-especifico-MAS-Submod/releases/tag/1.5.0)
-* **Red Dead Redemption** (`red dead`, `rdr`)
-* **Minecraft**
-* **Garry's Mod** (`garrys mod`, `gmod`)
-* **Terraria**
+* **GTA Online** (`gta online`, `gtao`, `grand theft auto online`) ➔ [🔹 v1.5.0](https://github.com/gg21kiy/Voy-a-jugar-un-juego-especifico-MAS-Submod/releases/tag/1.5.0)
+* **GTA San Andreas** (`gta san andreas`, `san andreas`, `gta sa`) ➔ [🔹 v1.5.0](https://github.com/gg21kiy/Voy-a-jugar-un-juego-especifico-MAS-Submod/releases/tag/1.5.0)
+* **GTA Vice City** (`gta vice city`, `vice city`, `gta vc`) ➔ [🔹 v1.5.0](https://github.com/gg21kiy/Voy-a-jugar-un-juego-especifico-MAS-Submod/releases/tag/1.5.0)
+* **GTA V** (`gta 5`, `gta v`, `grand theft auto 5`, `grand theft auto v`) ➔ [🔹 v1.5.0](https://github.com/gg21kiy/Voy-a-jugar-un-juego-especifico-MAS-Submod/releases/tag/1.5.0)
+* **Grand Theft Auto** (`gta`, `grand theft auto`, `gta iv`, `gta 4`, `gta vi`, `gta 6`)
+* **Red Dead Redemption** (`red dead`, `red dead redemption`, `rdr`, `rdr2`, `rdr 2`)
+* **Minecraft** (`minecraft`, `mc`)
+* **Garry's Mod** (`garrys mod`, `garry mod`, `gmod`)
+* **Terraria** (`terraria`)
 
 ---
 
 ### ⚔️ RPG, Indie y Aventura
-* **The Elder Scrolls: Skyrim** (`skyrim`, `elder scrolls`)
-* **The Witcher** (`witcher`)
-* **The Legend of Zelda** (`zelda`, `breath of the wild`)
-* **Zelda: Tears of the Kingdom** (`tears of the kingdom`, `totk`) ➔ [🆕 v1.5.0](https://github.com/gg21kiy/Voy-a-jugar-un-juego-especifico-MAS-Submod/releases/tag/1.5.0)
-* **Pokémon**
-* **Reto Pokémon Nuzlocke** (`nuzlocke`) ➔ [🆕 v1.5.0](https://github.com/gg21kiy/Voy-a-jugar-un-juego-especifico-MAS-Submod/releases/tag/1.5.0)
-* **Super Mario** (`mario`)
-* **Sonic the Hedgehog** (`sonic`) ➔ [🔹 v1.4.0](https://github.com/gg21kiy/Voy-a-jugar-un-juego-especifico-MAS-Submod/releases/tag/1.4.0)
-* **Super Smash Bros.** (`smash`, `smash bros`, `ssbu`) ➔ [🆕 v1.5.0](https://github.com/gg21kiy/Voy-a-jugar-un-juego-especifico-MAS-Submod/releases/tag/1.5.0)
-* **Club Penguin** (`club penguin`) ➔ [🆕 v1.5.0](https://github.com/gg21kiy/Voy-a-jugar-un-juego-especifico-MAS-Submod/releases/tag/1.5.0)
+* **Zelda: Tears of the Kingdom** (`tears of the kingdom`, `totk`) ➔ [🔹 v1.5.0](https://github.com/gg21kiy/Voy-a-jugar-un-juego-especifico-MAS-Submod/releases/tag/1.5.0)
+* **The Legend of Zelda** (`zelda`, `the legend of zelda`, `breath of the wild`, `botw`)
+* **Reto Pokémon Nuzlocke** (`nuzlocke`) ➔ [🔹 v1.5.0](https://github.com/gg21kiy/Voy-a-jugar-un-juego-especifico-MAS-Submod/releases/tag/1.5.0)
+* **Pokémon** (`pokemon`, `pkmn`)
+* **Super Mario 64 / SM64CoopDX** (`super mario 64`, `mario 64`, `sm64`, `sm64coopdx`, `sm64ex coop`) ➔ [🆕 v1.6.0](https://github.com/gg21kiy/Voy-a-jugar-un-juego-especifico-MAS-Submod/releases/tag/1.6.0)
+* **Super Mario** (`mario`, `super mario`)
+* **Sonic the Hedgehog** (`sonic`, `sonic the hedgehog`) ➔ [🔹 v1.4.0](https://github.com/gg21kiy/Voy-a-jugar-un-juego-especifico-MAS-Submod/releases/tag/1.4.0)
+* **Super Smash Bros.** (`smash`, `smash bros`, `super smash bros`, `ssbu`) ➔ [🔹 v1.5.0](https://github.com/gg21kiy/Voy-a-jugar-un-juego-especifico-MAS-Submod/releases/tag/1.5.0)
+* **Club Penguin** (`club penguin`) ➔ [🔹 v1.5.0](https://github.com/gg21kiy/Voy-a-jugar-un-juego-especifico-MAS-Submod/releases/tag/1.5.0)
+* **Deltarune** (`deltarune`) ➔ [🔹 v1.5.0](https://github.com/gg21kiy/Voy-a-jugar-un-juego-especifico-MAS-Submod/releases/tag/1.5.0)
 * **Undertale** (`undertale`)
-* **Deltarune** (`deltarune`) ➔ [🆕 v1.5.0](https://github.com/gg21kiy/Voy-a-jugar-un-juego-especifico-MAS-Submod/releases/tag/1.5.0)
-* **Hollow Knight**
-* **Stardew Valley**
-* **Animal Crossing**
-* **Baldur's Gate 3** (`baldur`, `bg3`)
-* **Saga Persona** (`persona`)
+* **The Elder Scrolls: Skyrim** (`skyrim`, `elder scrolls`, `the elder scrolls`)
+* **The Witcher** (`witcher`, `the witcher`)
+* **Hollow Knight** (`hollow knight`, `silksong`)
+* **Stardew Valley / Animal Crossing** (`stardew valley`, `stardew`, `animal crossing`)
+* **Baldur's Gate 3** (`baldurs gate 3`, `baldurs gate`, `baldur`, `bg3`)
+* **Saga Persona** (`persona`, `persona 3`, `persona 4`, `persona 5`)
 
 ---
 
 ### 🎯 Competitivo, Shooters y Extracción
-* **Arena Breakout / Escape from Tarkov** (`arena breakout`, `ab`, `tarkov`) ➔ [🔹 v1.4.0](https://github.com/gg21kiy/Voy-a-jugar-un-juego-especifico-MAS-Submod/releases/tag/1.4.0)
-* **League of Legends** (`league of legends`, `lol`)
-* **Overwatch**
+* **Arena Breakout / Escape from Tarkov** (`arena breakout`, `tarkov`, `escape from tarkov`, `ab`) ➔ [🔹 v1.4.0](https://github.com/gg21kiy/Voy-a-jugar-un-juego-especifico-MAS-Submod/releases/tag/1.4.0)
+* **League of Legends / Overwatch** (`league of legends`, `overwatch`, `ow2`, `lol`)
 * **Clash Royale** (`clash royale`, `cr`) ➔ [🔹 v1.4.0](https://github.com/gg21kiy/Voy-a-jugar-un-juego-especifico-MAS-Submod/releases/tag/1.4.0)
 * **Brawl Stars** (`brawl stars`, `bs`) ➔ [🔹 v1.4.0](https://github.com/gg21kiy/Voy-a-jugar-un-juego-especifico-MAS-Submod/releases/tag/1.4.0)
 * **Call of Duty / Warzone** (`call of duty`, `cod`, `warzone`)
-* **Fortnite** (`fortnite`, `fn`)
-* **Apex Legends** (`apex`)
-* **Counter-Strike / Valorant** (`csgo`, `cs2`, `counter strike`, `valorant`, `vava`)
-* **Helldivers 2** (`helldivers`)
-* **Left 4 Dead** (`left 4 dead`, `l4d`)
-* **Half-Life** (`half life`, `half-life`)
-* **Doom**
+* **Fortnite / Apex Legends** (`fortnite`, `apex`, `apex legends`, `fn`)
+* **Counter-Strike / Valorant** (`csgo`, `cs go`, `cs2`, `cs 2`, `counter strike`, `valorant`, `vava`)
+* **Helldivers 2** (`helldivers`, `helldivers 2`)
+* **Left 4 Dead** (`left 4 dead`, `l4d`, `l4d2`)
+* **Half-Life** (`half life`, `halflife`)
+* **Doom** (`doom`)
 
 ---
 
 ### 🕹️ Multijugador, Estrategia y Casual
 * **Clash of Clans** (`clash of clans`, `coc`) ➔ [🔹 v1.4.0](https://github.com/gg21kiy/Voy-a-jugar-un-juego-especifico-MAS-Submod/releases/tag/1.4.0)
-* **Among Us**
-* **Fall Guys**
-* **Subway Surfers / Temple Run** ➔ [🔹 v1.4.0](https://github.com/gg21kiy/Voy-a-jugar-un-juego-especifico-MAS-Submod/releases/tag/1.4.0)
-* **Rust / ARK**
-* **It Takes Two**
-* **Palworld**
-* **Roblox**
+* **Among Us** (`among us`)
+* **Fall Guys** (`fall guys`)
+* **Subway Surfers / Temple Run** (`subway surfers`, `temple run`) ➔ [🔹 v1.4.0](https://github.com/gg21kiy/Voy-a-jugar-un-juego-especifico-MAS-Submod/releases/tag/1.4.0)
+* **Rust / ARK** (`rust`, `ark survival`, `ark survival evolved`, `ark survival ascended`, `ark 2`, `ark`)
+* **It Takes Two** (`it takes two`)
+* **Palworld** (`palworld`)
+* **Roblox** (`roblox`)
 * **Angry Birds** (`angry birds`, `angry bird`) ➔ [🔹 v1.4.0](https://github.com/gg21kiy/Voy-a-jugar-un-juego-especifico-MAS-Submod/releases/tag/1.4.0)
-* **Plants vs. Zombies** (`pvz`, `plants vs zombies`, `plantas contra zombies`) ➔ [🔹 v1.4.0](https://github.com/gg21kiy/Voy-a-jugar-un-juego-especifico-MAS-Submod/releases/tag/1.4.0)
-* **Candy Crush** ➔ [🔹 v1.4.0](https://github.com/gg21kiy/Voy-a-jugar-un-juego-especifico-MAS-Submod/releases/tag/1.4.0)
-* **Pou / Talking Tom** ➔ [🔹 v1.4.0](https://github.com/gg21kiy/Voy-a-jugar-un-juego-especifico-MAS-Submod/releases/tag/1.4.0)
+* **Plants vs. Zombies** (`pvz`, `pvz 2`, `plants vs zombies`, `plantas contra zombies`) ➔ [🔹 v1.4.0](https://github.com/gg21kiy/Voy-a-jugar-un-juego-especifico-MAS-Submod/releases/tag/1.4.0)
+* **Candy Crush** (`candy crush`) ➔ [🔹 v1.4.0](https://github.com/gg21kiy/Voy-a-jugar-un-juego-especifico-MAS-Submod/releases/tag/1.4.0)
+* **Pou / Talking Tom** (`pou`, `talking tom`, `my talking tom`) ➔ [🔹 v1.4.0](https://github.com/gg21kiy/Voy-a-jugar-un-juego-especifico-MAS-Submod/releases/tag/1.4.0)
 
 ---
 
-### 🏎️ Deportes y Carreras
-* **EA Sports FC / FIFA** (`fifa`, `fc24`, `football`)
-* **Los Sims** (`the sims`, `los sims`)
-* **Asphalt 8 / Need for Speed** (`asphalt`, `asphalt 8`, `need for speed`, `nfs`) ➔ [🔹 v1.3.0](https://github.com/gg21kiy/Voy-a-jugar-un-juego-especifico-MAS-Submod/releases/tag/1.3.0)
+### 🏎️ Deportes, Simulación y Carreras
+* **EA Sports FC / FIFA** (`fifa`, `ea sports fc`, `ea fc`, `fc24`, `fc 24`, `fc25`, `fc 25`, `fc26`, `fc 26`, `efootball`, `football`)
+* **Los Sims** (`the sims`, `los sims`, `sims 4`, `sims`)
+* **Asphalt 8** (`asphalt 8`) ➔ [🔹 v1.3.0](https://github.com/gg21kiy/Voy-a-jugar-un-juego-especifico-MAS-Submod/releases/tag/1.3.0)
+* **Asphalt** (`asphalt`, `asphalt 9`, `asphalt legends`) ➔ [🔹 v1.3.0](https://github.com/gg21kiy/Voy-a-jugar-un-juego-especifico-MAS-Submod/releases/tag/1.3.0)
+* **Need for Speed** (`need for speed`, `nfs`) ➔ [🔹 v1.3.0](https://github.com/gg21kiy/Voy-a-jugar-un-juego-especifico-MAS-Submod/releases/tag/1.3.0)
 
 ---
 
 ### ⚡ Retos de Ritmo, Dificultad y Gacha
-* **Elden Ring / Dark Souls / Bloodborne / Lies of P**
-* **Cuphead**
-* **Geometry Dash** (`geometry dash`, `gd`, `gd meltdown`, `gd subzero`) — *Meltdown y Subzero en* ➔ [🔹 v1.4.0](https://github.com/gg21kiy/Voy-a-jugar-un-juego-especifico-MAS-Submod/releases/tag/1.4.0)
+* **Elden Ring / Dark Souls / Bloodborne / Lies of P** (`elden ring`, `dark souls`, `bloodborne`, `lies of p`, `sekiro`)
+* **Cuphead** (`cuphead`)
+* **Geometry Dash Meltdown / SubZero** (`gd meltdown`, `gd subzero`, `geometry dash meltdown`, `geometry dash subzero`) ➔ [🔹 v1.4.0](https://github.com/gg21kiy/Voy-a-jugar-un-juego-especifico-MAS-Submod/releases/tag/1.4.0)
+* **Geometry Dash** (`geometry dash`, `gd`)
 * **Friday Night Funkin'** (`friday night funkin`, `fnf`)
-* **Genshin Impact / Honkai Impact / Star Rail** (`genshin`, `honkai`)
+* **Genshin Impact / Honkai: Star Rail** (`genshin`, `genshin impact`, `honkai`, `honkai impact`, `honkai star rail`, `star rail`, `hsr`)
 
 ---
 
 ### 🧠 Meta, Ciencia Ficción y Especiales
-* **Cyberpunk 2077** (`cyberpunk`)
-* **Portal**
-* **Doki Doki Literature Club** (`doki doki`, `ddlc`)
+* **Cyberpunk 2077** (`cyberpunk`, `cyberpunk 2077`)
+* **Portal** (`portal`, `portal 2`)
+* **Doki Doki Literature Club** (`doki doki`, `doki doki literature club`, `ddlc`, `ddlc plus`)
 * **Rec Room** (`rec room`, `rr`)
