@@ -1,0 +1,37 @@
+# -*- coding: utf-8 -*-
+# ==============================================================================
+# Ejemplo avanzado en .rpy para añadir diálogos personalizados por código.
+#
+# Para activarlo:
+#   1. Copia este archivo y cámbiale la extensión de `.rpy.ejemplo` a `.rpy`
+#      (p. ej. `mi_addon_juegos.rpy`) dentro de `custom_dialogs/` o `game/Submods/`.
+#   2. Reinicia Monika After Story.
+#
+# NOTA: Para la mayoría de usuarios (especialmente en móvil), se recomienda usar
+# archivos `.json` en `custom_dialogs/`, ya que nunca crashean el juego si hay
+# un error de sintaxis y pueden recargarse en vivo desde Ajustes -> Submods.
+# ==============================================================================
+
+init 1 python:
+    if hasattr(store, "mas_juego_especifico"):
+        store.mas_juego_especifico.registrar_juego(
+            {
+                "id": "ejemplo_addon_rpy",
+                "name": u"Ejemplo Addon RPY",
+                "category": "custom",
+                "priority": 2,
+                "aliases": (u"ejemplo addon", u"mi addon rpy"),
+                "dialogues": [
+                    [
+                        ("1hub", u"¡Este diálogo fue registrado mediante un archivo .rpy externo, [player]!"),
+                        ("1hua", u"Así los creadores de submods pueden añadir juegos propios fácilmente."),
+                    ],
+                ],
+                "return_lines": [
+                    [
+                        ("1eua", u"¡Qué bien que hayas vuelto de %(juego)s, [player]!"),
+                    ],
+                ],
+            },
+            origen=u"ejemplo_avanzado.rpy"
+        )

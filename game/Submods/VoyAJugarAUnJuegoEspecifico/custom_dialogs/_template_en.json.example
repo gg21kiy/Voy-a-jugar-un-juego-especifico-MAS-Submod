@@ -1,0 +1,35 @@
+{
+  "pack_name": "My Custom Games",
+  "author": "YourName",
+  "games": [
+    {
+      "id": "my_favorite_game",
+      "name": "My Favorite Game",
+      "category": "custom",
+      "priority": 2,
+      "aliases": [
+        "my favorite game",
+        "favorite game"
+      ],
+      "exact_aliases": [
+        "mfg"
+      ],
+      "dialogues": [
+        [
+          ["1hub", "Oh, you're going to play My Favorite Game, [player]!"],
+          ["1hua", "Have an awesome time and tell me how it went when you get back!"]
+        ],
+        [
+          ["3eua", "Another session of My Favorite Game?"],
+          ["2tsu", "Just don't forget about me while you're playing."]
+        ]
+      ],
+      "return_lines": [
+        [
+          ["1eua", "How was your %(juego)s session, [player]?"],
+          ["1hua", "I'm so glad to have you back."]
+        ]
+      ]
+    }
+  ]
+}

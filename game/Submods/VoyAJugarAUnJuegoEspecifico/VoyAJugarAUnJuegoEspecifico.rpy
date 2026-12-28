@@ -10,8 +10,8 @@ init -990 python in mas_submod_utils:
     h_submod = Submod(
         author="gg21kiy",
         name="Voy a jugar a un juego específico submod",
-        description="Añade despedidas y regresos personalizados para más de 75 juegos, selector por categorías, historial y ajustes.",
-        version="1.6.0",
+        description="Despedidas y regresos personalizados para más de 75 juegos, carpeta custom_dialogs (.json/.rpy), perfiles PC/Móvil, verificador de GitHub y diagnósticos.",
+        version="2.0.0",
         settings_pane="mas_juego_especifico_settings"
     )
 
@@ -21,39 +21,72 @@ init -989 python:
         store.sup_utils.SubmodUpdater(
             submod="Voy a jugar a un juego específico submod",
             user_name="gg21kiy",
-            repository_name="Voy-a-jugar-un-juego-especifico-MAS-Submod"
+            repository_name="Voy-a-jugar-un-juego-especifico-MAS-Submod",
+            submod_dir="/Submods/VoyAJugarAUnJuegoEspecifico",
+            update_dir="",
+            extraction_depth=0
         )
 
-# Variables persistentes (retrocompatibles con v1.5.0)
+# Variables persistentes (100% retrocompatibles con v1.5.0 y v1.6.0)
 default persistent._mas_ultimo_juego_jugado = None
 default persistent._mas_ultimo_juego_id = None
 default persistent._mas_ultimo_juego_cat = None
 default persistent._mas_juego_brb_inicio = None
 default persistent._mas_juegos_historial = {}
 default persistent._mas_juegos_recientes = []
-default persistent._mas_juego_brb_modo = "ask"          # "ask" | "random" | "never"
-default persistent._mas_juego_mostrar_selector = True
+default persistent._mas_juego_brb_modo = None          # None -> auto según PC/Móvil; "ask" | "random" | "never"
+default persistent._mas_juego_mostrar_selector = True  # Legado v1.6.0 (migrado automáticamente)
+default persistent._mas_juego_modo_entrada = None      # "menu" | "catalog" | "input"
+default persistent._mas_juego_idioma = "auto"          # "auto" | "es" | "en"
+default persistent._mas_juego_usar_memoria = True
+default persistent._mas_juego_usar_afecto = True
+default persistent._mas_juego_incluir_ejemplo = True
 
-# Estado temporal para confirmación de borrado en ajustes
+# Estado temporal de interfaz en Ajustes -> Submods
 default _mas_juego_confirmar_reset = False
+default _mas_juego_diag_reporte = None
+default _mas_juego_update_estado = None
+default _mas_juego_update_url = None
+default _mas_juego_reload_msg = None
+default _mas_juego_test_query = u""
 
 
 # ==============================================================================
 # LÓGICA Y CATÁLOGO DE JUEGOS (namespace aislado, Python 2.7 / 3 compatible)
 # ==============================================================================
 init -5 python in mas_juego_especifico:
+    import codecs
     import datetime
+    import json
+    import os
     import re
+    import ssl
+    import threading
     import unicodedata
+
+    try:
+        import urllib.request as _urllib_req
+    except ImportError:
+        import urllib2 as _urllib_req
 
     try:
         _UNICODE_TYPE = unicode
     except NameError:
         _UNICODE_TYPE = str
 
+    SUBMOD_VERSION = u"2.0.0"
+    SUBMOD_FOLDER_NAME = u"VoyAJugarAUnJuegoEspecifico"
+    CUSTOM_FOLDER_NAME = u"custom_dialogs"
+    EJEMPLO_FILENAME = u"ejemplo_prueba.json"
+    GITHUB_REPO = u"gg21kiy/Voy-a-jugar-un-juego-especifico-MAS-Submod"
+    GITHUB_API_LATEST = u"https://api.github.com/repos/gg21kiy/Voy-a-jugar-un-juego-especifico-MAS-Submod/releases/latest"
+    GITHUB_RELEASES_URL = u"https://github.com/gg21kiy/Voy-a-jugar-un-juego-especifico-MAS-Submod/releases/latest"
+
     _ULTIMO_INDICE_DIALOGO = {}
+    _EXP_RE = re.compile(u"^[1-7][a-z]{3,6}$")
 
     CATEGORIAS = [
+        ("custom", u"Personalizados (custom_dialogs)", u"🎨 Personalizados (`custom_dialogs`)"),
         ("terror", u"Terror y Tensión", u"👻 Terror y Tensión"),
         ("mundo_abierto", u"Mundo Abierto y Sandbox", u"🌍 Mundo Abierto, Sandbox y Construcción"),
         ("rpg_aventura", u"RPG, Indie y Aventura", u"⚔️ RPG, Indie y Aventura"),
@@ -63,6 +96,7 @@ init -5 python in mas_juego_especifico:
         ("retos", u"Retos, Ritmo y Gacha", u"⚡ Retos de Ritmo, Dificultad y Gacha"),
         ("meta", u"Meta y Ciencia Ficción", u"🧠 Meta, Ciencia Ficción y Especiales"),
     ]
+    _CATEGORIAS_VALIDAS = set(c[0] for c in CATEGORIAS)
 
     # Diálogos de regreso (BRB) por categoría cuando el juego no define uno propio
     RETORNOS_CATEGORIA = {
@@ -142,11 +176,21 @@ init -5 python in mas_juego_especifico:
                 ("1eka", u"Me alegro mucho de que siempre encuentres el camino de vuelta a mí, [player]."),
             ],
         ],
+        "custom": [
+            [
+                ("1hub", u"¡Qué bien tenerte de vuelta tras jugar a %(juego)s, [player]!"),
+                ("1eua", u"Espero que hayas disfrutado muchísimo de la partida."),
+            ],
+            [
+                ("3eka", u"Me alegra volver a verte después de jugar a %(juego)s."),
+                ("1hua", u"Ahora toca pasar un ratito tranquilo juntos."),
+            ],
+        ],
     }
 
-    # Catálogo estructurado de juegos.
+    # Catálogo base integrado (75 entradas).
     # priority = 2 para entregas específicas/sub-juegos; priority = 1 para sagas generales.
-    CATALOGO_JUEGOS = [
+    CATALOGO_BASE = [
         # --- TERROR Y TENSIÓN ---
         {
             "id": "fnaf_sb",
@@ -1401,44 +1445,570 @@ init -5 python in mas_juego_especifico:
         t = _to_unicode(texto)
         return t.replace(u"{", u"{{").replace(u"[", u"[[")
 
-    # Precompilar patrones regex con límites de palabra (\b) y mapa de alias exactos
+    # ==========================================================================
+    # MOTOR DE IDIOMA (AUTO / ES / EN)
+    # ==========================================================================
+    def es_movil():
+        try:
+            return bool(getattr(renpy, "android", False) or getattr(renpy, "ios", False))
+        except Exception:
+            return False
+
+    def _detectar_idioma_mas():
+        # 1. Comprobar idioma de Ren'Py si está configurado
+        try:
+            pref_lang = getattr(renpy.game.preferences, "language", None)
+            if pref_lang:
+                low = _to_unicode(pref_lang).lower()
+                if "span" in low or low == "es" or "castell" in low:
+                    return "es"
+                if "eng" in low or low == "en":
+                    return "en"
+        except Exception:
+            pass
+        # 2. Comprobar prompts reales de MAS (muchas traducciones ES editan los .rpy directamente)
+        try:
+            farewells = getattr(store.evhand, "farewell_database", {})
+            for key_ev in ("bye_going_to_sleep", "bye_goodbye", "bye_playing_a_game"):
+                ev = farewells.get(key_ev)
+                if ev and getattr(ev, "prompt", None):
+                    pr = _to_unicode(ev.prompt).lower()
+                    if any(w in pr for w in (u"adiós", u"adios", u"dormir", u"voy a", u"jugar")):
+                        return "es"
+                    if any(w in pr for w in (u"goodbye", u"sleep", u"going to", u"play")):
+                        return "en"
+        except Exception:
+            pass
+        return "es"
+
+    def obtener_idioma_activo(persistent_obj=None):
+        pref = "auto"
+        if persistent_obj is not None:
+            pref = getattr(persistent_obj, "_mas_juego_idioma", "auto") or "auto"
+        else:
+            try:
+                pref = getattr(store.persistent, "_mas_juego_idioma", "auto") or "auto"
+            except Exception:
+                pref = "auto"
+        if pref in ("es", "en"):
+            return pref
+        return _detectar_idioma_mas()
+
+    def _loc(lang=None):
+        code = lang if lang in ("es", "en") else obtener_idioma_activo()
+        return LOCALES.get(code) or LOCALES.get("es") or {}
+
+    def ui_txt(clave, lang=None):
+        return _loc(lang).get("ui", {}).get(clave, _to_unicode(clave))
+
+    def flow_lines(clave, lang=None):
+        return _loc(lang).get("flow", {}).get(clave, [])
+
+    def etiqueta_categoria(cat_id, lang=None, markdown=False):
+        cats = _loc(lang).get("categories", {})
+        par = cats.get(cat_id)
+        if par:
+            return par[1] if markdown else par[0]
+        return _to_unicode(cat_id)
+
+    def nombre_juego_localizado(juego, lang=None):
+        if not juego:
+            return u""
+        code = lang if lang in ("es", "en") else obtener_idioma_activo()
+        if code == "en":
+            if juego.get("name_en"):
+                return _to_unicode(juego["name_en"])
+            en_names = LOCALES.get("en", {}).get("game_names", {})
+            if juego["id"] in en_names:
+                return en_names[juego["id"]]
+        return _to_unicode(juego["name"])
+
+    def sincronizar_textos_mas(persistent_obj=None):
+        """Actualiza en vivo el prompt del menú Adiós y la descripción del submod según idioma."""
+        code = obtener_idioma_activo(persistent_obj)
+        loc = _loc(code)
+        try:
+            ev = store.evhand.farewell_database.get("bye_jugar_juego_especifico")
+            if ev is not None and loc.get("event_prompt"):
+                ev.prompt = loc["event_prompt"]
+        except Exception:
+            pass
+        try:
+            sm = store.mas_submod_utils.submod_map.get("Voy a jugar a un juego específico submod")
+            if sm is not None and loc.get("submod_desc"):
+                sm.description = loc["submod_desc"]
+        except Exception:
+            pass
+
+    # ==========================================================================
+    # GESTIÓN DE CATÁLOGO COMBINADO (BASE + custom_dialogs/*.json + ADDONS .rpy)
+    # ==========================================================================
+    CATALOGO_JUEGOS = []
+    _JUEGOS_ADDON_RPY = []
+    _JUEGOS_JSON = []
     _INDICE_EXACTOS = {}
     _INDICE_PATRONES = []
     _JUEGOS_POR_ID = {}
-    for _juego in CATALOGO_JUEGOS:
-        _JUEGOS_POR_ID[_juego["id"]] = _juego
-        _prio = _juego.get("priority", 1)
-        _nombres_alias = _juego.get("alias_names", {})
-        for _alias_ex in _juego.get("exact_aliases", ()):
-            _ex_norm = normalizar_texto(_alias_ex)
-            if _ex_norm:
-                _nombre_disp = _nombres_alias.get(_ex_norm, _juego["name"])
-                _INDICE_EXACTOS[_ex_norm] = (_juego, _nombre_disp)
-        for _alias in _juego["aliases"]:
-            _alias_norm = normalizar_texto(_alias)
-            if not _alias_norm:
+    _CUSTOM_ERRORES = []
+    _CUSTOM_AVISOS = []
+    _CUSTOM_ARCHIVOS_OK = []
+    _CUSTOM_OVERRIDES = []
+
+    def _slug_id(texto):
+        norm = normalizar_texto(texto)
+        return re.sub(u"\\s+", u"_", norm)[:40] or u"custom_game"
+
+    def _normalizar_bloque_dialogos(crudo, origen_etiqueta, campo_nombre):
+        """
+        Acepta formatos flexibles:
+          - Lista de variaciones: [ [ ["1eua", "hola"], ... ], ... ]
+          - Variación única simplificada: [ ["1eua", "hola"], ["1hua", "adiós"] ]
+          - Lista de strings simples: [ "hola", "adiós" ] -> expresión por defecto "1eua"
+        Valida expresiones y hace fallback seguro a "1eua" sin crashear nunca.
+        """
+        if not crudo:
+            return []
+        if isinstance(crudo, _UNICODE_TYPE) or isinstance(crudo, str):
+            return [[("1eua", _to_unicode(crudo))]]
+        if not isinstance(crudo, (list, tuple)):
+            _CUSTOM_AVISOS.append(u"{0}: `{1}` debe ser una lista.".format(origen_etiqueta, campo_nombre))
+            return []
+
+        # Detectar si el usuario escribió una sola variación directa: [["1eua", "texto"], ...] o ["texto1", "texto2"]
+        primero = crudo[0]
+        es_variacion_unica = False
+        if isinstance(primero, (_UNICODE_TYPE, str)):
+            es_variacion_unica = True
+        elif (
+            isinstance(primero, (list, tuple))
+            and len(primero) == 2
+            and isinstance(primero[0], (_UNICODE_TYPE, str))
+            and isinstance(primero[1], (_UNICODE_TYPE, str))
+        ):
+            es_variacion_unica = True
+
+        variaciones_raw = [crudo] if es_variacion_unica else crudo
+        resultado = []
+        for var in variaciones_raw:
+            if isinstance(var, (_UNICODE_TYPE, str)):
+                resultado.append([("1eua", _to_unicode(var))])
                 continue
-            _nombre_disp = _nombres_alias.get(_alias_norm, _juego["name"])
-            _patron = re.compile(u"\\b" + re.escape(_alias_norm) + u"\\b")
-            _INDICE_PATRONES.append((_prio, len(_alias_norm), _patron, _juego, _nombre_disp))
+            if not isinstance(var, (list, tuple)):
+                continue
+            lineas = []
+            for item in var:
+                if isinstance(item, (_UNICODE_TYPE, str)):
+                    txt = _to_unicode(item).strip()
+                    if txt:
+                        lineas.append(("1eua", txt))
+                elif isinstance(item, (list, tuple)) and len(item) >= 2:
+                    exp = _to_unicode(item[0]).strip()
+                    txt = _to_unicode(item[1]).strip()
+                    if not txt:
+                        continue
+                    if not _EXP_RE.match(exp):
+                        _CUSTOM_AVISOS.append(
+                            u"{0}: expresión '{1}' inválida en `{2}` (usando '1eua').".format(
+                                origen_etiqueta, exp, campo_nombre
+                            )
+                        )
+                        exp = "1eua"
+                    lineas.append((str(exp), txt))
+            if lineas:
+                resultado.append(lineas)
+        return resultado
 
-    # Ordenar primero por mayor prioridad y luego por alias más largo
-    _INDICE_PATRONES.sort(key=lambda item: (item[0], item[1]), reverse=True)
+    def _validar_y_normalizar_entrada_custom(raw, origen):
+        if not isinstance(raw, dict):
+            _CUSTOM_ERRORES.append(u"{0}: entrada ignorada (debe ser un objeto JSON).".format(origen))
+            return None
 
-    def buscar_juego_con_nombre(entrada_usuario):
+        nombre = _to_unicode(raw.get("name", u"")).strip()
+        if not nombre:
+            _CUSTOM_ERRORES.append(u"{0}: falta el campo obligatorio `name`.".format(origen))
+            return None
+
+        jid = _to_unicode(raw.get("id", u"")).strip() or _slug_id(nombre)
+        jid = str(re.sub(u"[^a-zA-Z0-9_]+", u"_", normalizar_texto(jid) or jid).strip("_")) or "custom_game"
+
+        cat = _to_unicode(raw.get("category", u"custom")).strip().lower()
+        if cat not in _CATEGORIAS_VALIDAS:
+            _CUSTOM_AVISOS.append(u"{0} ({1}): categoría '{2}' desconocida (usando 'custom').".format(origen, jid, cat))
+            cat = "custom"
+        cat = str(cat)
+
+        aliases_raw = raw.get("aliases", None)
+        if aliases_raw is None:
+            aliases = (nombre,)
+        elif isinstance(aliases_raw, (_UNICODE_TYPE, str)):
+            aliases = (_to_unicode(aliases_raw),)
+        else:
+            aliases = tuple(_to_unicode(a).strip() for a in aliases_raw if _to_unicode(a).strip())
+
+        exact_raw = raw.get("exact_aliases", ())
+        if isinstance(exact_raw, (_UNICODE_TYPE, str)):
+            exact_aliases = (_to_unicode(exact_raw),)
+        else:
+            exact_aliases = tuple(_to_unicode(a).strip() for a in exact_raw if _to_unicode(a).strip())
+
+        if not aliases and not exact_aliases:
+            aliases = (nombre,)
+
+        dialogues = _normalizar_bloque_dialogos(raw.get("dialogues"), origen + u" (" + _to_unicode(jid) + u")", "dialogues")
+        if not dialogues:
+            _CUSTOM_ERRORES.append(u"{0} ({1}): falta `dialogues` válido.".format(origen, jid))
+            return None
+
+        dialogues_en = _normalizar_bloque_dialogos(
+            raw.get("dialogues_en"), origen + u" (" + _to_unicode(jid) + u")", "dialogues_en"
+        )
+        return_lines = _normalizar_bloque_dialogos(
+            raw.get("return_lines"), origen + u" (" + _to_unicode(jid) + u")", "return_lines"
+        )
+        return_lines_en = _normalizar_bloque_dialogos(
+            raw.get("return_lines_en"), origen + u" (" + _to_unicode(jid) + u")", "return_lines_en"
+        )
+
+        # Validar placeholders %(juego)s en return_lines para evitar errores en tiempo de ejecución
+        for campo_ret, lista_ret in (("return_lines", return_lines), ("return_lines_en", return_lines_en)):
+            for var in lista_ret:
+                for _e, ltxt in var:
+                    try:
+                        _ = ltxt % {"juego": u"Test"}
+                    except Exception:
+                        _CUSTOM_AVISOS.append(
+                            u"{0} ({1}): formato `%` sospechoso en `{2}` (usa `%(juego)s` o `%%`).".format(
+                                origen, jid, campo_ret
+                            )
+                        )
+
+        try:
+            prio = int(raw.get("priority", 2))
+        except Exception:
+            prio = 2
+
+        entrada = {
+            "id": jid,
+            "name": nombre,
+            "category": cat,
+            "priority": prio,
+            "aliases": aliases,
+            "exact_aliases": exact_aliases,
+            "dialogues": dialogues,
+            "_custom": True,
+            "_source": _to_unicode(origen),
+        }
+        if raw.get("name_en"):
+            entrada["name_en"] = _to_unicode(raw["name_en"]).strip()
+        if dialogues_en:
+            entrada["dialogues_en"] = dialogues_en
+        if return_lines:
+            entrada["return_lines"] = return_lines
+        if return_lines_en:
+            entrada["return_lines_en"] = return_lines_en
+        if isinstance(raw.get("alias_names"), dict):
+            entrada["alias_names"] = dict(
+                (normalizar_texto(k), _to_unicode(v)) for k, v in raw["alias_names"].items()
+            )
+        return entrada
+
+    def reconstruir_indice():
+        """Fusiona CATALOGO_BASE + _JUEGOS_ADDON_RPY + _JUEGOS_JSON y compila los patrones."""
+        del CATALOGO_JUEGOS[:]
+        _INDICE_EXACTOS.clear()
+        del _INDICE_PATRONES[:]
+        _JUEGOS_POR_ID.clear()
+        del _CUSTOM_OVERRIDES[:]
+
+        base_ids = set(j["id"] for j in CATALOGO_BASE)
+        orden_final = []
+        mapa_final = {}
+
+        for j in CATALOGO_BASE:
+            copia = dict(j)
+            copia["_custom"] = False
+            copia["_source"] = u"base"
+            orden_final.append(copia["id"])
+            mapa_final[copia["id"]] = copia
+
+        for extra in list(_JUEGOS_ADDON_RPY) + list(_JUEGOS_JSON):
+            eid = extra["id"]
+            if eid in base_ids and eid not in _CUSTOM_OVERRIDES:
+                _CUSTOM_OVERRIDES.append(eid)
+            if eid not in mapa_final:
+                orden_final.append(eid)
+            mapa_final[eid] = extra
+
+        for jid in orden_final:
+            juego = mapa_final[jid]
+            CATALOGO_JUEGOS.append(juego)
+            _JUEGOS_POR_ID[jid] = juego
+            prio = juego.get("priority", 1)
+            nombres_alias = juego.get("alias_names", {})
+            for alias_ex in juego.get("exact_aliases", ()):
+                ex_norm = normalizar_texto(alias_ex)
+                if ex_norm:
+                    nombre_disp = nombres_alias.get(ex_norm, None)
+                    _INDICE_EXACTOS[ex_norm] = (juego, nombre_disp)
+            for alias in juego.get("aliases", ()):
+                alias_norm = normalizar_texto(alias)
+                if not alias_norm:
+                    continue
+                nombre_disp = nombres_alias.get(alias_norm, None)
+                patron = re.compile(u"\\b" + re.escape(alias_norm) + u"\\b")
+                _INDICE_PATRONES.append((prio, len(alias_norm), patron, juego, nombre_disp))
+
+        # Ordenar por prioridad, luego alias más largo, dando preferencia a custom en empate
+        _INDICE_PATRONES.sort(
+            key=lambda item: (item[0], item[1], 1 if item[3].get("_custom") else 0),
+            reverse=True
+        )
+
+    def registrar_juego(datos, origen=u"addon.rpy"):
+        """API pública para que archivos .rpy externos registren juegos personalizados."""
+        entrada = _validar_y_normalizar_entrada_custom(datos, origen)
+        if not entrada:
+            return False
+        # Reemplazar si ya existía con el mismo id en addons .rpy
+        _JUEGOS_ADDON_RPY[:] = [x for x in _JUEGOS_ADDON_RPY if x["id"] != entrada["id"]]
+        _JUEGOS_ADDON_RPY.append(entrada)
+        reconstruir_indice()
+        return True
+
+    def obtener_ruta_submod():
+        try:
+            gamedir = renpy.config.gamedir
+            return os.path.join(gamedir, "Submods", "VoyAJugarAUnJuegoEspecifico")
+        except Exception:
+            return None
+
+    def obtener_ruta_custom_dialogs():
+        base = obtener_ruta_submod()
+        if not base:
+            return None
+        return os.path.join(base, "custom_dialogs")
+
+    def cargar_json_desde_texto(contenido_texto, nombre_archivo):
+        """Parsea un JSON (juego único, lista o pack con `games`) y devuelve entradas válidas."""
+        try:
+            datos = json.loads(contenido_texto)
+        except Exception as exc:
+            _CUSTOM_ERRORES.append(u"{0}: error de sintaxis JSON ({1}).".format(nombre_archivo, _to_unicode(exc)))
+            return []
+
+        if isinstance(datos, dict) and "games" in datos and isinstance(datos["games"], list):
+            lista_cruda = datos["games"]
+        elif isinstance(datos, list):
+            lista_cruda = datos
+        elif isinstance(datos, dict):
+            lista_cruda = [datos]
+        else:
+            _CUSTOM_ERRORES.append(u"{0}: formato JSON no reconocido.".format(nombre_archivo))
+            return []
+
+        cargados = []
+        for item in lista_cruda:
+            ent = _validar_y_normalizar_entrada_custom(item, u"custom_dialogs/" + _to_unicode(nombre_archivo))
+            if ent:
+                cargados.append(ent)
+        return cargados
+
+    def recargar_dialogos_personalizados(persistent_obj=None, ruta_carpeta=None):
+        """
+        Escanea `custom_dialogs/*.json` (en disco y respaldo via renpy.list_files para Android),
+        reconstruye el índice y devuelve (num_juegos_custom, num_archivos_ok, num_errores).
+        """
+        del _JUEGOS_JSON[:]
+        del _CUSTOM_ERRORES[:]
+        del _CUSTOM_AVISOS[:]
+        del _CUSTOM_ARCHIVOS_OK[:]
+
+        incluir_ejemplo = True
+        if persistent_obj is not None:
+            incluir_ejemplo = bool(getattr(persistent_obj, "_mas_juego_incluir_ejemplo", True))
+        else:
+            try:
+                incluir_ejemplo = bool(getattr(store.persistent, "_mas_juego_incluir_ejemplo", True))
+            except Exception:
+                incluir_ejemplo = True
+
+        archivos_vistos = set()
+
+        # 1. Escaneo directo en sistema de archivos (PC / JoiPlay / Android carpeta game/)
+        carpeta = ruta_carpeta if ruta_carpeta is not None else obtener_ruta_custom_dialogs()
+        if carpeta and os.path.isdir(carpeta):
+            try:
+                nombres = sorted(os.listdir(carpeta))
+            except Exception as exc:
+                _CUSTOM_ERRORES.append(u"custom_dialogs/: no se pudo listar ({0}).".format(_to_unicode(exc)))
+                nombres = []
+            for fn in nombres:
+                fn_u = _to_unicode(fn)
+                low = fn_u.lower()
+                if fn_u.startswith(u".") or not low.endswith(u".json"):
+                    continue
+                if low == EJEMPLO_FILENAME and not incluir_ejemplo:
+                    continue
+                ruta_abs = os.path.join(carpeta, fn)
+                if not os.path.isfile(ruta_abs):
+                    continue
+                archivos_vistos.add(low)
+                try:
+                    with codecs.open(ruta_abs, "r", "utf-8-sig") as fh:
+                        contenido = fh.read()
+                except Exception as exc:
+                    _CUSTOM_ERRORES.append(u"{0}: no se pudo leer ({1}).".format(fn_u, _to_unicode(exc)))
+                    continue
+                entries = cargar_json_desde_texto(contenido, fn_u)
+                if entries:
+                    _JUEGOS_JSON.extend(entries)
+                    _CUSTOM_ARCHIVOS_OK.append((fn_u, len(entries)))
+
+        # 2. Respaldo via renpy.list_files() (útil en APKs empaquetados de Android)
+        if ruta_carpeta is None:
+            try:
+                prefijo = "submods/voyajugaraunjuegoespecifico/custom_dialogs/"
+                for rf in sorted(renpy.list_files()):
+                    rf_low = _to_unicode(rf).lower()
+                    if not rf_low.startswith(prefijo) or not rf_low.endswith(u".json"):
+                        continue
+                    fn_u = _to_unicode(rf).split(u"/")[-1]
+                    if fn_u.startswith(u".") or fn_u.lower() in archivos_vistos:
+                        continue
+                    if fn_u.lower() == EJEMPLO_FILENAME and not incluir_ejemplo:
+                        continue
+                    archivos_vistos.add(fn_u.lower())
+                    try:
+                        raw_bytes = renpy.file(rf).read()
+                        contenido = raw_bytes.decode("utf-8-sig", "ignore")
+                    except Exception as exc:
+                        _CUSTOM_ERRORES.append(u"{0}: no se pudo leer ({1}).".format(fn_u, _to_unicode(exc)))
+                        continue
+                    entries = cargar_json_desde_texto(contenido, fn_u)
+                    if entries:
+                        _JUEGOS_JSON.extend(entries)
+                        _CUSTOM_ARCHIVOS_OK.append((fn_u, len(entries)))
+            except Exception:
+                pass
+
+        reconstruir_indice()
+        total_custom = len(_JUEGOS_JSON) + len(_JUEGOS_ADDON_RPY)
+        return (total_custom, len(_CUSTOM_ARCHIVOS_OK), len(_CUSTOM_ERRORES))
+
+    def accion_recargar_custom(persistent_obj):
+        code = obtener_idioma_activo(persistent_obj)
+        juegos, archivos, errores = recargar_dialogos_personalizados(persistent_obj)
+        if errores > 0:
+            msg = ui_txt("reload_err", code).format(juegos=juegos, archivos=archivos, errores=errores)
+        else:
+            msg = ui_txt("reload_ok", code).format(juegos=juegos, archivos=archivos)
+        try:
+            store._mas_juego_reload_msg = msg
+            renpy.restart_interaction()
+        except Exception:
+            pass
+        return msg
+
+    def accion_toggle_ejemplo(persistent_obj):
+        persistent_obj._mas_juego_incluir_ejemplo = not bool(getattr(persistent_obj, "_mas_juego_incluir_ejemplo", True))
+        accion_recargar_custom(persistent_obj)
+
+    def crear_plantilla_en_carpeta(persistent_obj=None):
+        """Crea un archivo JSON inicial editable dentro de custom_dialogs/."""
+        carpeta = obtener_ruta_custom_dialogs()
+        code = obtener_idioma_activo(persistent_obj)
+        nombre_dest = u"mi_primer_juego.json" if code == "es" else u"my_first_game.json"
+        if not carpeta:
+            msg = ui_txt("tpl_error", code).format(u"gamedir unavailable")
+        else:
+            try:
+                if not os.path.isdir(carpeta):
+                    os.makedirs(carpeta)
+                dest = os.path.join(carpeta, nombre_dest)
+                if os.path.isfile(dest):
+                    msg = ui_txt("tpl_exists", code).format(nombre_dest)
+                else:
+                    if code == "es":
+                        plantilla = {
+                            "pack_name": u"Mi Primer Pack",
+                            "author": u"Jugador",
+                            "games": [
+                                {
+                                    "id": u"mi_primer_juego",
+                                    "name": u"Mi Primer Juego Custom",
+                                    "category": u"custom",
+                                    "priority": 2,
+                                    "aliases": [u"mi primer juego", u"primer juego custom"],
+                                    "dialogues": [
+                                        [
+                                            [u"1hub", u"¡Qué guay, [player]! Has creado tu propio diálogo personalizado."],
+                                            [u"1hua", u"Edita custom_dialogs/mi_primer_juego.json para poner tus juegos favoritos."]
+                                        ]
+                                    ],
+                                    "return_lines": [
+                                        [
+                                            [u"1eua", u"¿Qué tal te ha ido en %(juego)s, [player]?"]
+                                        ]
+                                    ]
+                                }
+                            ]
+                        }
+                    else:
+                        plantilla = {
+                            "pack_name": u"My First Pack",
+                            "author": u"Player",
+                            "games": [
+                                {
+                                    "id": u"my_first_game",
+                                    "name": u"My First Custom Game",
+                                    "category": u"custom",
+                                    "priority": 2,
+                                    "aliases": [u"my first game", u"my custom game"],
+                                    "dialogues": [
+                                        [
+                                            [u"1hub", u"Awesome, [player]! You created your very own custom dialogue."],
+                                            [u"1hua", u"Edit custom_dialogs/my_first_game.json to add your favorite games."]
+                                        ]
+                                    ],
+                                    "return_lines": [
+                                        [
+                                            [u"1eua", u"How did it go in %(juego)s, [player]?"]
+                                        ]
+                                    ]
+                                }
+                            ]
+                        }
+                    texto_json = json.dumps(plantilla, indent=2, ensure_ascii=False)
+                    with codecs.open(dest, "w", "utf-8") as fh:
+                        fh.write(texto_json + u"\n")
+                    recargar_dialogos_personalizados(persistent_obj)
+                    msg = ui_txt("tpl_created", code).format(nombre_dest)
+            except Exception as exc:
+                msg = ui_txt("tpl_error", code).format(_to_unicode(exc))
+        try:
+            store._mas_juego_reload_msg = msg
+            renpy.restart_interaction()
+        except Exception:
+            pass
+        return msg
+
+    # ==========================================================================
+    # BÚSQUEDA, DIÁLOGOS Y ESTADÍSTICAS
+    # ==========================================================================
+    def buscar_juego_con_nombre(entrada_usuario, lang=None):
         """Devuelve (diccionario_juego, nombre_mostrar) más específico, o (None, None)."""
         norm = normalizar_texto(entrada_usuario)
         if not norm:
             return (None, None)
         if norm in _INDICE_EXACTOS:
-            return _INDICE_EXACTOS[norm]
+            juego, nombre_disp = _INDICE_EXACTOS[norm]
+            return (juego, nombre_disp if nombre_disp else nombre_juego_localizado(juego, lang))
         for _prio, _longitud, patron, juego, nombre_disp in _INDICE_PATRONES:
             if patron.search(norm):
-                return (juego, nombre_disp)
+                return (juego, nombre_disp if nombre_disp else nombre_juego_localizado(juego, lang))
         return (None, None)
 
     def buscar_juego(entrada_usuario):
-        """Devuelve el diccionario del juego más específico que coincida, o None."""
         juego, _nombre = buscar_juego_con_nombre(entrada_usuario)
         return juego
 
@@ -1449,6 +2019,14 @@ init -5 python in mas_juego_especifico:
 
     def obtener_juegos_de_categoria(cat_id):
         return [j for j in CATALOGO_JUEGOS if j["category"] == cat_id]
+
+    def obtener_categorias_activas():
+        """Devuelve categorías con al menos 1 juego (oculta `custom` si está vacía)."""
+        activas = []
+        for cat_id, _lbl, _md in CATEGORIAS:
+            if obtener_juegos_de_categoria(cat_id):
+                activas.append(cat_id)
+        return activas
 
     def elegir_sin_repetir(clave, opciones, rng):
         if not opciones:
@@ -1461,38 +2039,87 @@ init -5 python in mas_juego_especifico:
         _ULTIMO_INDICE_DIALOGO[clave] = elegido
         return opciones[elegido]
 
-    def obtener_dialogo_despedida(juego, rng):
-        """Devuelve lista de (exp, texto) para un juego reconocido."""
-        if juego.get("dynamic") == "rec_room":
+    def contar_variaciones(juego, lang=None):
+        """Devuelve el número real de variaciones de despedida en el idioma activo."""
+        if not juego:
+            return 0
+        code = lang if lang in ("es", "en") else obtener_idioma_activo()
+        if code == "en":
+            if juego.get("dialogues_en"):
+                return len(juego["dialogues_en"])
+            if not juego.get("_custom"):
+                en_entry = LOCALES.get("en", {}).get("games", {}).get(juego["id"])
+                if en_entry and en_entry.get("dialogues"):
+                    return len(en_entry["dialogues"])
+        return len(juego.get("dialogues", ()))
+
+    def obtener_dialogo_despedida(juego, rng, lang=None):
+        """Devuelve lista de (exp, texto) para un juego reconocido en el idioma activo."""
+        code = lang if lang in ("es", "en") else obtener_idioma_activo()
+        if juego.get("dynamic") == "rec_room" and not juego.get("_custom"):
             fecha_actual = datetime.date.today()
             fecha_cierre = datetime.date(2026, 6, 1)
             if fecha_actual < fecha_cierre:
-                return [
-                    ("1wud", u"Oh, ¿vas a jugar a Rec Room?"),
-                    ("3euc", u"He oído que ese juego cerrará sus puertas el 1 de junio de 2026."),
-                    ("1hua", u"Me parece bien que aproveches para jugar mientras todavía puedes. ¡Que te diviertas!"),
-                ]
-            return [
-                ("2wud", u"¿Rec Room? Pero ese juego ya cerró, ¿no?"),
-                ("2ekc", u"Es una lástima que ya no esté disponible. Supongo que jugarás alguna versión de la comunidad."),
-            ]
+                return flow_lines("rec_room_before", code)
+            return flow_lines("rec_room_after", code)
+
+        if code == "en":
+            if juego.get("dialogues_en"):
+                return elegir_sin_repetir("bye_en_" + juego["id"], juego["dialogues_en"], rng)
+            if not juego.get("_custom"):
+                en_entry = LOCALES.get("en", {}).get("games", {}).get(juego["id"])
+                if en_entry and en_entry.get("dialogues"):
+                    return elegir_sin_repetir("bye_en_" + juego["id"], en_entry["dialogues"], rng)
         return elegir_sin_repetir("bye_" + juego["id"], juego["dialogues"], rng)
 
-    def obtener_dialogo_retorno(juego_id, cat_id, nombre_seguro, rng):
+    def obtener_dialogo_retorno(juego_id, cat_id, nombre_seguro, rng, lang=None):
         """Devuelve lista de (exp, texto) específica del juego o su categoría al volver de BRB."""
+        code = lang if lang in ("es", "en") else obtener_idioma_activo()
         juego = obtener_juego_por_id(juego_id)
-        if juego and juego.get("return_lines"):
-            plantilla = elegir_sin_repetir("ret_" + juego_id, juego["return_lines"], rng)
-        elif cat_id and cat_id in RETORNOS_CATEGORIA:
-            plantilla = elegir_sin_repetir("ret_cat_" + cat_id, RETORNOS_CATEGORIA[cat_id], rng)
-        else:
+        plantilla = None
+
+        if juego:
+            if code == "en":
+                if juego.get("return_lines_en"):
+                    plantilla = elegir_sin_repetir("ret_en_" + juego_id, juego["return_lines_en"], rng)
+                elif not juego.get("_custom"):
+                    en_entry = LOCALES.get("en", {}).get("games", {}).get(juego_id)
+                    if en_entry and en_entry.get("return_lines"):
+                        plantilla = elegir_sin_repetir("ret_en_" + juego_id, en_entry["return_lines"], rng)
+            if plantilla is None and juego.get("return_lines"):
+                plantilla = elegir_sin_repetir("ret_" + juego_id, juego["return_lines"], rng)
+
+        if plantilla is None and cat_id:
+            if code == "en":
+                en_cats = LOCALES.get("en", {}).get("category_returns", {})
+                if cat_id in en_cats:
+                    plantilla = elegir_sin_repetir("ret_cat_en_" + cat_id, en_cats[cat_id], rng)
+            if plantilla is None and cat_id in RETORNOS_CATEGORIA:
+                plantilla = elegir_sin_repetir("ret_cat_" + cat_id, RETORNOS_CATEGORIA[cat_id], rng)
+
+        if not plantilla:
             return []
-        return [(exp, linea % {"juego": nombre_seguro}) for exp, linea in plantilla]
+
+        salida = []
+        for exp, linea in plantilla:
+            try:
+                salida.append((exp, linea % {"juego": nombre_seguro}))
+            except Exception:
+                salida.append((exp, linea))
+        return salida
+
+    def formatear_lineas_flujo(clave, nombre_seguro=u"", lang=None):
+        salida = []
+        for exp, linea in flow_lines(clave, lang):
+            try:
+                salida.append((exp, linea % {"juego": nombre_seguro}))
+            except Exception:
+                salida.append((exp, linea))
+        return salida
 
     def registrar_partida(nombre_mostrar, persistent_obj):
-        """Actualiza historial y lista de recientes (máx. 5). Devuelve las veces jugadas."""
         nombre = _to_unicode(nombre_mostrar).strip()
-        if not nombre or nombre.lower() == u"tu juego":
+        if not nombre or nombre.lower() in (u"tu juego", u"your game"):
             return 0
 
         if not isinstance(persistent_obj._mas_juegos_historial, dict):
@@ -1509,12 +2136,17 @@ init -5 python in mas_juego_especifico:
         return cuenta
 
     def obtener_estadisticas(persistent_obj):
-        hist = persistent_obj._mas_juegos_historial
+        hist = getattr(persistent_obj, "_mas_juegos_historial", None)
         if not isinstance(hist, dict) or not hist:
             return (0, None, 0)
         total = sum(hist.values())
         fav_nombre, fav_veces = max(hist.items(), key=lambda par: par[1])
         return (total, fav_nombre, fav_veces)
+
+    def obtener_conteo_catalogo():
+        n_base = len(CATALOGO_BASE)
+        n_custom = len(_JUEGOS_JSON) + len(_JUEGOS_ADDON_RPY)
+        return (n_base, n_custom, len(_CUSTOM_OVERRIDES))
 
     def limpiar_historial(persistent_obj):
         persistent_obj._mas_juegos_historial = {}
@@ -1524,30 +2156,108 @@ init -5 python in mas_juego_especifico:
         except Exception:
             pass
 
+    # ==========================================================================
+    # AJUSTES, PERFILES PC/MÓVIL Y MIGRACIÓN
+    # ==========================================================================
+    def inicializar_en_arranque(persistent_obj):
+        """Migra ajustes de v1.6.0, aplica valores iniciales PC/Móvil y carga custom_dialogs."""
+        if getattr(persistent_obj, "_mas_juego_modo_entrada", None) not in ("menu", "catalog", "input"):
+            if es_movil():
+                persistent_obj._mas_juego_modo_entrada = "catalog"
+            elif getattr(persistent_obj, "_mas_juego_mostrar_selector", True):
+                persistent_obj._mas_juego_modo_entrada = "menu"
+            else:
+                persistent_obj._mas_juego_modo_entrada = "input"
+
+        if getattr(persistent_obj, "_mas_juego_brb_modo", None) not in ("ask", "random", "never"):
+            persistent_obj._mas_juego_brb_modo = "never" if es_movil() else "ask"
+
+        recargar_dialogos_personalizados(persistent_obj)
+        sincronizar_textos_mas(persistent_obj)
+
+    def ciclar_idioma(persistent_obj):
+        orden = ("auto", "es", "en")
+        actual = getattr(persistent_obj, "_mas_juego_idioma", "auto")
+        if actual not in orden:
+            persistent_obj._mas_juego_idioma = "auto"
+        else:
+            persistent_obj._mas_juego_idioma = orden[(orden.index(actual) + 1) % len(orden)]
+        sincronizar_textos_mas(persistent_obj)
+        try:
+            renpy.restart_interaction()
+        except Exception:
+            pass
+
+    def etiqueta_idioma(persistent_obj):
+        pref = getattr(persistent_obj, "_mas_juego_idioma", "auto")
+        activo = obtener_idioma_activo(persistent_obj)
+        nombre_activo = _loc(activo).get("lang_name", _to_unicode(activo))
+        if pref == "auto":
+            return ui_txt("lang_auto", activo).format(nombre_activo)
+        return nombre_activo
+
+    def ciclar_modo_entrada(persistent_obj):
+        orden = ("menu", "catalog", "input")
+        actual = getattr(persistent_obj, "_mas_juego_modo_entrada", "menu")
+        if actual not in orden:
+            persistent_obj._mas_juego_modo_entrada = "menu"
+        else:
+            persistent_obj._mas_juego_modo_entrada = orden[(orden.index(actual) + 1) % len(orden)]
+        persistent_obj._mas_juego_mostrar_selector = (persistent_obj._mas_juego_modo_entrada != "input")
+        try:
+            renpy.restart_interaction()
+        except Exception:
+            pass
+
+    def etiqueta_modo_entrada(modo):
+        if modo == "catalog":
+            return ui_txt("entry_catalog")
+        elif modo == "input":
+            return ui_txt("entry_input")
+        return ui_txt("entry_menu")
+
     def ciclar_modo_brb(persistent_obj):
         orden = ("ask", "random", "never")
-        actual = persistent_obj._mas_juego_brb_modo
+        actual = getattr(persistent_obj, "_mas_juego_brb_modo", "ask")
         if actual not in orden:
             persistent_obj._mas_juego_brb_modo = "ask"
         else:
-            siguiente = (orden.index(actual) + 1) % len(orden)
-            persistent_obj._mas_juego_brb_modo = orden[siguiente]
+            persistent_obj._mas_juego_brb_modo = orden[(orden.index(actual) + 1) % len(orden)]
         try:
             renpy.restart_interaction()
         except Exception:
             pass
 
     def etiqueta_modo_brb(modo):
-        if modo == "ask":
-            return u"Preguntar siempre"
-        elif modo == "random":
-            return u"Aleatorio (50%)"
+        if modo == "random":
+            return ui_txt("brb_random")
         elif modo == "never":
-            return u"Nunca preguntar (cerrar siempre)"
-        return u"Preguntar siempre"
+            return ui_txt("brb_never")
+        return ui_txt("brb_ask")
+
+    def aplicar_perfil_movil(persistent_obj):
+        code = obtener_idioma_activo(persistent_obj)
+        persistent_obj._mas_juego_modo_entrada = "catalog"
+        persistent_obj._mas_juego_mostrar_selector = True
+        persistent_obj._mas_juego_brb_modo = "never"
+        try:
+            store._mas_juego_reload_msg = ui_txt("profile_applied_mobile", code)
+            renpy.restart_interaction()
+        except Exception:
+            pass
+
+    def aplicar_perfil_pc(persistent_obj):
+        code = obtener_idioma_activo(persistent_obj)
+        persistent_obj._mas_juego_modo_entrada = "menu"
+        persistent_obj._mas_juego_mostrar_selector = True
+        persistent_obj._mas_juego_brb_modo = "ask"
+        try:
+            store._mas_juego_reload_msg = ui_txt("profile_applied_pc", code)
+            renpy.restart_interaction()
+        except Exception:
+            pass
 
     def calcular_minutos_brb(inicio):
-        """Calcula minutos transcurridos protegiendo contra cambios del reloj del sistema."""
         if not inicio:
             return 0.0
         try:
@@ -1559,49 +2269,435 @@ init -5 python in mas_juego_especifico:
         except Exception:
             return 0.0
 
+    # ==========================================================================
+    # VERIFICADOR DE ACTUALIZACIONES EN GITHUB Y AUTODIAGNÓSTICO INTEGRADO
+    # ==========================================================================
+    def parsear_version(v_str):
+        nums = re.findall(u"\\d+", _to_unicode(v_str))
+        if not nums:
+            return (0, 0, 0)
+        partes = [int(x) for x in nums[:3]]
+        while len(partes) < 3:
+            partes.append(0)
+        return tuple(partes)
+
+    def comparar_versiones(actual_str, remota_str):
+        """Devuelve -1 si hay actualización, 0 si está al día, 1 si local es más nueva."""
+        a = parsear_version(actual_str)
+        r = parsear_version(remota_str)
+        if a < r:
+            return -1
+        elif a > r:
+            return 1
+        return 0
+
+    def _hilo_verificar_github():
+        try:
+            req = _urllib_req.Request(
+                GITHUB_API_LATEST,
+                headers={
+                    "User-Agent": "MAS-VoyAJugar-Submod/" + str(SUBMOD_VERSION),
+                    "Accept": "application/vnd.github+json",
+                }
+            )
+            resp = None
+            try:
+                resp = _urllib_req.urlopen(req, timeout=5)
+            except Exception:
+                # Algunos entornos Ren'Py 6.99/Android carecen de bundle SSL actualizado
+                ctx = ssl._create_unverified_context()
+                resp = _urllib_req.urlopen(req, timeout=5, context=ctx)
+
+            raw = resp.read()
+            if not isinstance(raw, _UNICODE_TYPE):
+                raw = raw.decode("utf-8", "ignore")
+            data = json.loads(raw)
+            tag = _to_unicode(data.get("tag_name", u"")).lstrip(u"vV").strip()
+            html_url = _to_unicode(data.get("html_url", GITHUB_RELEASES_URL)) or GITHUB_RELEASES_URL
+            cmp_res = comparar_versiones(SUBMOD_VERSION, tag)
+            if cmp_res < 0:
+                store._mas_juego_update_estado = ui_txt("upd_available").format(actual=SUBMOD_VERSION, remota=tag)
+                store._mas_juego_update_url = html_url
+            elif cmp_res == 0:
+                store._mas_juego_update_estado = ui_txt("upd_up_to_date").format(actual=SUBMOD_VERSION, remota=tag)
+                store._mas_juego_update_url = None
+            else:
+                store._mas_juego_update_estado = ui_txt("upd_ahead").format(actual=SUBMOD_VERSION, remota=tag)
+                store._mas_juego_update_url = None
+        except Exception as exc:
+            err_corto = _to_unicode(exc)
+            if len(err_corto) > 60:
+                err_corto = err_corto[:57] + u"..."
+            store._mas_juego_update_estado = ui_txt("upd_error").format(err_corto)
+            store._mas_juego_update_url = GITHUB_RELEASES_URL
+        try:
+            renpy.restart_interaction()
+        except Exception:
+            pass
+
+    def verificar_actualizaciones_github():
+        """Lanza comprobación asíncrona de la última Release en GitHub sin congelar la UI."""
+        try:
+            store._mas_juego_update_estado = ui_txt("upd_checking")
+            store._mas_juego_update_url = None
+            renpy.restart_interaction()
+        except Exception:
+            pass
+        hilo = threading.Thread(target=_hilo_verificar_github)
+        hilo.daemon = True
+        hilo.start()
+
+    def _ejecutar_autotest_motor():
+        pruebas = [
+            (u"Dark Souls", "soulslike"),
+            (u"GTA VC", "gta_vc"),
+            (u"Pokémon", "pokemon"),
+            (u"Plants vs. Zombies", "pvz"),
+            (u"Lost Ark", None),
+        ]
+        fallos = 0
+        for entrada, esperado in pruebas:
+            res = buscar_juego(entrada)
+            obtenido = res["id"] if res else None
+            if obtenido != esperado:
+                fallos += 1
+        if escapar_texto_renpy(u"[x]{y}") != u"[[x]{{y}":
+            fallos += 1
+        return (len(pruebas) + 1, fallos)
+
+    def verificar_todo(persistent_obj=None):
+        """Ejecuta diagnóstico completo de instalación, custom_dialogs y motor de búsqueda."""
+        code = obtener_idioma_activo(persistent_obj)
+        recargar_dialogos_personalizados(persistent_obj)
+        lineas = []
+
+        # 1. Plataforma y SUP
+        env_txt = ui_txt("env_android", code) if es_movil() else ui_txt("env_pc", code)
+        lineas.append(("info", ui_txt("diag_env", code).format(env_txt)))
+        sup_ok = False
+        try:
+            sup_ok = bool(store.mas_submod_utils.isSubmodInstalled("Submod Updater Plugin"))
+        except Exception:
+            sup_ok = False
+        lineas.append(("ok" if sup_ok else "info", ui_txt("diag_sup_yes" if sup_ok else "diag_sup_no", code)))
+
+        # 2. Detección de archivos antiguos sueltos de v1.5.0 / v1.6.0
+        legacy_encontrados = []
+        try:
+            submods_root = os.path.join(renpy.config.gamedir, "Submods")
+            for legacy_fn in ("VoyAJugarAUnJuegoEspecifico.rpy", "VoyAJugarAUnJuegoEspecifico.rpyc"):
+                if os.path.isfile(os.path.join(submods_root, legacy_fn)):
+                    legacy_encontrados.append(legacy_fn)
+        except Exception:
+            pass
+        if legacy_encontrados:
+            lineas.append(("warn", ui_txt("diag_legacy_warn", code).format(u", ".join(legacy_encontrados))))
+        else:
+            lineas.append(("ok", ui_txt("diag_legacy_ok", code)))
+
+        # 3. Catálogo y carpeta custom_dialogs
+        n_base, n_custom, n_over = obtener_conteo_catalogo()
+        lineas.append(("ok", ui_txt("diag_catalog", code).format(base=n_base, custom=n_custom, overrides=n_over)))
+        carpeta = obtener_ruta_custom_dialogs()
+        if carpeta and os.path.isdir(carpeta):
+            json_count = len([f for f in os.listdir(carpeta) if _to_unicode(f).lower().endswith(u".json")])
+            lineas.append(("ok", ui_txt("diag_folder_ok", code).format(json_count)))
+        else:
+            lineas.append(("info", ui_txt("diag_folder_missing", code)))
+
+        # 4. Autotest interno del motor
+        total_t, fallos_t = _ejecutar_autotest_motor()
+        if fallos_t == 0:
+            lineas.append(("ok", ui_txt("diag_selftest_ok", code).format(total_t)))
+        else:
+            lineas.append(("err", ui_txt("diag_selftest_fail", code).format(fallos_t)))
+
+        # 5. Archivos custom_dialogs cargados, avisos y errores
+        for fn_ok, cnt in _CUSTOM_ARCHIVOS_OK:
+            lineas.append(("ok", u"  + custom_dialogs/{0} ({1})".format(fn_ok, cnt)))
+
+        if not _CUSTOM_ERRORES and not _CUSTOM_AVISOS:
+            lineas.append(("ok", ui_txt("diag_json_ok", code)))
+        if _CUSTOM_ERRORES:
+            lineas.append(("err", ui_txt("diag_json_err_hdr", code).format(len(_CUSTOM_ERRORES))))
+            for e in _CUSTOM_ERRORES[:8]:
+                lineas.append(("err", u"  - " + e))
+        if _CUSTOM_AVISOS:
+            lineas.append(("warn", ui_txt("diag_json_warn_hdr", code).format(len(_CUSTOM_AVISOS))))
+            for w in _CUSTOM_AVISOS[:8]:
+                lineas.append(("warn", u"  - " + w))
+
+        try:
+            store._mas_juego_diag_reporte = lineas
+            renpy.restart_interaction()
+        except Exception:
+            pass
+        return lineas
+
+    def obtener_chips_prueba():
+        """Devuelve botones rápidos táctiles para el probador de detección (ideal móvil)."""
+        chips = [u"Dark Souls", u"GTA VC", u"Pokémon", u"SM64CoopDX", u"Lost Ark"]
+        for j in _JUEGOS_JSON[:2]:
+            nom = nombre_juego_localizado(j)
+            if nom not in chips:
+                chips.insert(0, nom)
+        return chips[:6]
+
+    # Construir índice base inmediatamente en init -5
+    reconstruir_indice()
+
 
 # ==============================================================================
-# PANEL DE AJUSTES EN EL MENÚ DE SUBMODS DE MAS
-# (Usa únicamente sentencias `$` en screen para compatibilidad total con Ren'Py 6.99)
+# INICIALIZACIÓN EN ARRANQUE (tras cargar persistent y addons init 1)
+# ==============================================================================
+init 10 python:
+    store.mas_juego_especifico.inicializar_en_arranque(persistent)
+
+
+# ==============================================================================
+# PANEL DE AJUSTES EN EL MENÚ DE SUBMODS DE MAS (100% Ren'Py 6.99 compatible)
 # ==============================================================================
 screen mas_juego_especifico_settings():
-    $ _modo_texto = store.mas_juego_especifico.etiqueta_modo_brb(persistent._mas_juego_brb_modo)
-    $ _total_partidas, _fav_nombre, _fav_veces = store.mas_juego_especifico.obtener_estadisticas(persistent)
+    $ _mod = store.mas_juego_especifico
+    $ _lang_lbl = _mod.etiqueta_idioma(persistent)
+    $ _entry_lbl = _mod.etiqueta_modo_entrada(persistent._mas_juego_modo_entrada)
+    $ _brb_lbl = _mod.etiqueta_modo_brb(persistent._mas_juego_brb_modo)
+    $ _env_lbl = _mod.ui_txt("env_android") if _mod.es_movil() else _mod.ui_txt("env_pc")
+    $ _n_base, _n_custom, _n_over = _mod.obtener_conteo_catalogo()
+    $ _total_partidas, _fav_nombre, _fav_veces = _mod.obtener_estadisticas(persistent)
 
     vbox:
-        xmaximum 800
+        xmaximum 860
         xfill True
         spacing 6
 
-        textbutton (u"Segundo plano (BRB): " + _modo_texto):
-            action Function(store.mas_juego_especifico.ciclar_modo_brb, persistent)
+        text _mod.ui_txt("summary_line").format(ver=_mod.SUBMOD_VERSION, env=_env_lbl, base=_n_base, custom=_n_custom):
+            style "main_menu_version"
+            xalign 0.0
 
-        textbutton u"Menú rápido (recientes y catálogo)":
-            action ToggleField(persistent, "_mas_juego_mostrar_selector")
+        # Perfiles rápidos de 1 toque (Móvil / PC)
+        hbox:
+            spacing 16
+            textbutton _mod.ui_txt("btn_profile_mobile"):
+                selected (persistent._mas_juego_modo_entrada == "catalog" and persistent._mas_juego_brb_modo == "never")
+                action Function(_mod.aplicar_perfil_movil, persistent)
+            textbutton _mod.ui_txt("btn_profile_pc"):
+                selected (persistent._mas_juego_modo_entrada == "menu" and persistent._mas_juego_brb_modo == "ask")
+                action Function(_mod.aplicar_perfil_pc, persistent)
 
+        # Ajustes principales
+        textbutton _mod.ui_txt("btn_lang").format(_lang_lbl):
+            action Function(_mod.ciclar_idioma, persistent)
+
+        textbutton _mod.ui_txt("btn_entry").format(_entry_lbl):
+            action Function(_mod.ciclar_modo_entrada, persistent)
+
+        textbutton _mod.ui_txt("btn_brb").format(_brb_lbl):
+            action Function(_mod.ciclar_modo_brb, persistent)
+
+        textbutton _mod.ui_txt("btn_memory"):
+            action ToggleField(persistent, "_mas_juego_usar_memoria")
+
+        textbutton _mod.ui_txt("btn_affection"):
+            action ToggleField(persistent, "_mas_juego_usar_afecto")
+
+        textbutton _mod.ui_txt("btn_example"):
+            selected persistent._mas_juego_incluir_ejemplo
+            action Function(_mod.accion_toggle_ejemplo, persistent)
+
+        # Herramientas de verificación y custom_dialogs
+        hbox:
+            spacing 16
+            textbutton _mod.ui_txt("btn_verify"):
+                action [
+                    Function(_mod.verificar_todo, persistent),
+                    Show("mas_juego_especifico_diag")
+                ]
+            textbutton _mod.ui_txt("btn_check_update"):
+                action Function(_mod.verificar_actualizaciones_github)
+
+        hbox:
+            spacing 16
+            textbutton _mod.ui_txt("btn_reload"):
+                action Function(_mod.accion_recargar_custom, persistent)
+            textbutton _mod.ui_txt("btn_tester"):
+                action Show("mas_juego_especifico_tester")
+
+        textbutton _mod.ui_txt("btn_create_tpl"):
+            action Function(_mod.crear_plantilla_en_carpeta, persistent)
+
+        if store._mas_juego_reload_msg:
+            text _mod.escapar_texto_renpy(store._mas_juego_reload_msg):
+                style "main_menu_version"
+                xalign 0.0
+
+        if store._mas_juego_update_estado:
+            text _mod.escapar_texto_renpy(store._mas_juego_update_estado):
+                style "main_menu_version"
+                xalign 0.0
+            if store._mas_juego_update_url:
+                textbutton _mod.ui_txt("btn_open_releases"):
+                    action OpenURL(store._mas_juego_update_url)
+
+        # Estadísticas e historial
         if _total_partidas > 0 and _fav_nombre:
-            $ _fav_seguro = store.mas_juego_especifico.escapar_texto_renpy(_fav_nombre)
-            text (u"Partidas registradas: {0}  |  Favorito: {1} ({2}x)".format(_total_partidas, _fav_seguro, _fav_veces)):
+            $ _fav_seguro = _mod.escapar_texto_renpy(_fav_nombre)
+            text _mod.ui_txt("stats_line").format(total=_total_partidas, fav=_fav_seguro, veces=_fav_veces):
                 style "main_menu_version"
                 xalign 0.0
 
             if not store._mas_juego_confirmar_reset:
-                textbutton u"Reiniciar historial de juegos":
+                textbutton _mod.ui_txt("btn_reset"):
                     action SetVariable("_mas_juego_confirmar_reset", True)
             else:
                 hbox:
                     spacing 15
-                    textbutton u"Confirmar borrado":
+                    textbutton _mod.ui_txt("btn_reset_confirm"):
                         action [
-                            Function(store.mas_juego_especifico.limpiar_historial, persistent),
+                            Function(_mod.limpiar_historial, persistent),
                             SetVariable("_mas_juego_confirmar_reset", False)
                         ]
-                    textbutton u"Cancelar":
+                    textbutton _mod.ui_txt("btn_cancel"):
                         action SetVariable("_mas_juego_confirmar_reset", False)
         else:
-            text u"Todavía no hay partidas registradas en el historial.":
+            text _mod.ui_txt("stats_empty"):
                 style "main_menu_version"
                 xalign 0.0
+
+
+# ==============================================================================
+# MODAL DE VERIFICACIÓN / DIAGNÓSTICOS
+# ==============================================================================
+screen mas_juego_especifico_diag():
+    modal True
+    zorder 200
+    $ _mod = store.mas_juego_especifico
+    $ _reporte = store._mas_juego_diag_reporte or []
+
+    add Solid("#00000099")
+
+    frame:
+        style "confirm_frame"
+        xalign 0.5
+        yalign 0.5
+        xmaximum 920
+        ymaximum 600
+        padding (30, 24)
+
+        vbox:
+            spacing 12
+            xfill True
+
+            text _mod.ui_txt("diag_title").format(_mod.SUBMOD_VERSION):
+                size 28
+                xalign 0.5
+
+            viewport:
+                scrollbars "vertical"
+                mousewheel True
+                draggable True
+                ymaximum 390
+                xfill True
+
+                vbox:
+                    spacing 6
+                    xfill True
+                    for _nivel, _linea in _reporte:
+                        $ _lseg = _mod.escapar_texto_renpy(_linea)
+                        if _nivel == "err":
+                            text (u"[[ERROR] " + _lseg) size 19 color "#ff6666" xalign 0.0
+                        elif _nivel == "warn":
+                            text (u"[[WARN] " + _lseg) size 19 color "#ffbb44" xalign 0.0
+                        elif _nivel == "ok":
+                            text (u"[[OK] " + _lseg) size 19 color "#55cc66" xalign 0.0
+                        else:
+                            text _lseg size 19 xalign 0.0
+
+            hbox:
+                xalign 0.5
+                spacing 24
+                textbutton _mod.ui_txt("btn_reload"):
+                    action Function(_mod.verificar_todo, persistent)
+                textbutton _mod.ui_txt("btn_close"):
+                    action Hide("mas_juego_especifico_diag")
+
+
+# ==============================================================================
+# MODAL PROBADOR DE DETECCIÓN EN VIVO (PC Y MÓVIL)
+# ==============================================================================
+screen mas_juego_especifico_tester():
+    modal True
+    zorder 200
+    $ _mod = store.mas_juego_especifico
+    $ _q = store._mas_juego_test_query or u""
+    $ _match_j, _match_nom = _mod.buscar_juego_con_nombre(_q)
+    $ _chips = _mod.obtener_chips_prueba()
+
+    add Solid("#00000099")
+
+    frame:
+        style "confirm_frame"
+        xalign 0.5
+        yalign 0.5
+        xmaximum 880
+        padding (30, 24)
+
+        vbox:
+            spacing 14
+            xfill True
+
+            text _mod.ui_txt("tester_title"):
+                size 28
+                xalign 0.5
+
+            text _mod.ui_txt("tester_hint"):
+                size 20
+                xalign 0.0
+
+            frame:
+                xfill True
+                padding (12, 8)
+                input value VariableInputValue("_mas_juego_test_query") length 60 exclude "{}[]"
+
+            # Botones táctiles rápidos en 2 filas (ideales para probar en móvil sin teclado)
+            $ _chips_r1 = _chips[:3]
+            $ _chips_r2 = _chips[3:6]
+            hbox:
+                spacing 12
+                for _chip in _chips_r1:
+                    textbutton _mod.escapar_texto_renpy(_chip):
+                        text_size 18
+                        action SetVariable("_mas_juego_test_query", _chip)
+            if _chips_r2:
+                hbox:
+                    spacing 12
+                    for _chip in _chips_r2:
+                        textbutton _mod.escapar_texto_renpy(_chip):
+                            text_size 18
+                            action SetVariable("_mas_juego_test_query", _chip)
+
+            if not _q.strip():
+                text _mod.ui_txt("tester_empty") size 20 xalign 0.0
+            elif _match_j is not None:
+                $ _m_nom = _mod.escapar_texto_renpy(_match_nom)
+                $ _m_cat = _mod.etiqueta_categoria(_match_j["category"])
+                $ _m_src = _mod.ui_txt("tester_source_base") if not _match_j.get("_custom") else _mod.escapar_texto_renpy(_match_j.get("_source", u"custom"))
+                $ _m_ret = _mod.ui_txt("tester_yes") if (_match_j.get("return_lines") or _match_j.get("return_lines_en")) else _mod.ui_txt("tester_no")
+                $ _m_vars = _mod.contar_variaciones(_match_j)
+                text _mod.ui_txt("tester_found").format(name=_m_nom) size 22 color "#55cc66" xalign 0.0
+                text _mod.ui_txt("tester_meta").format(id=_match_j["id"], cat=_m_cat, vars=_m_vars, ret=_m_ret) size 19 xalign 0.0
+                text _mod.ui_txt("tester_source").format(_m_src) size 19 xalign 0.0
+            else:
+                text _mod.ui_txt("tester_not_found") size 21 color "#ffaa44" xalign 0.0
+
+            hbox:
+                xalign 0.5
+                spacing 24
+                if _q:
+                    textbutton _mod.ui_txt("btn_clear"):
+                        action SetVariable("_mas_juego_test_query", u"")
+                textbutton _mod.ui_txt("btn_close"):
+                    action Hide("mas_juego_especifico_tester")
 
 
 # ==============================================================================
@@ -1621,45 +2717,111 @@ init 5 python:
 
 
 # ==============================================================================
-# FLUJO PRINCIPAL DE DESPEDIDA
+# SUBRUTINA AUXILIAR PARA REPRODUCIR LISTAS DE (exp, texto) CON ROLLBACK LIMPIO
+# ==============================================================================
+label _mas_juego_decir_lista(lineas_decir):
+    $ _dl_idx = 0
+    while _dl_idx < len(lineas_decir):
+        $ _dl_exp, _dl_txt = lineas_decir[_dl_idx]
+        $ renpy.show("monika " + _dl_exp)
+        $ _dl_idx += 1
+        $ renpy.say(m, _dl_txt)
+    return
+
+
+# ==============================================================================
+# FLUJO PRINCIPAL DE DESPEDIDA (BILINGÜE ES/EN + MODOS PC/MÓVIL + CUSTOM)
 # ==============================================================================
 label bye_jugar_juego_especifico:
-    # Saludo inicial adaptado al nivel de afecto de MAS
-    if mas_isMoniNormal(higher=True):
-        m 1eua "Ah, ¿te vas a ir a jugar a algo, [player]?"
-        m 3eka "Me parece muy bien tomarse un descanso de vez en cuando."
-        m 1eud "Pero... me gustaría saber, ¿a qué vas a jugar exactamente?"
-    elif mas_isMoniUpset():
-        m 2esc "Ya veo. Así que te vas a jugar a otra cosa."
-        m 2euc "¿Se puede saber a qué juego?"
-    elif mas_isMoniDis():
-        m 6ekc "Oh... ¿te vas a ir a jugar a otro juego?"
-        m 6dkc "¿A cuál...?"
+    $ _mod = mas_juego_especifico
+    $ _lang = _mod.obtener_idioma_activo(persistent)
+    $ _usar_afecto = bool(getattr(persistent, "_mas_juego_usar_afecto", True))
+    $ _es_normal = (not _usar_afecto) or mas_isMoniNormal(higher=True)
+    $ _es_upset = _usar_afecto and mas_isMoniUpset()
+    $ _es_dis = _usar_afecto and mas_isMoniDis()
+
+    # Saludo inicial adaptado al nivel de afecto e idioma
+    if _es_normal:
+        call _mas_juego_decir_lista(_mod.flow_lines("intro_normal", _lang))
+    elif _es_upset:
+        call _mas_juego_decir_lista(_mod.flow_lines("intro_upset", _lang))
+    elif _es_dis:
+        call _mas_juego_decir_lista(_mod.flow_lines("intro_dis", _lang))
     else:
-        m 6ckc "..."
+        call _mas_juego_decir_lista(_mod.flow_lines("intro_broken", _lang))
 
     $ _juego_elegido_texto = None
     $ _juego_match = None
+    $ _modo_entrada = getattr(persistent, "_mas_juego_modo_entrada", "menu") or "menu"
+    $ _recientes = persistent._mas_juegos_recientes if isinstance(persistent._mas_juegos_recientes, list) else []
 
-    # Menú rápido opcional: escribir, recientes o catálogo por categorías
-    if persistent._mas_juego_mostrar_selector and mas_isMoniUpset(higher=True):
-        $ _recientes = persistent._mas_juegos_recientes if isinstance(persistent._mas_juegos_recientes, list) else []
+    # Modo directo al catálogo (ideal móvil: sin teclado)
+    if _modo_entrada == "catalog" and (_es_normal or _es_upset):
+        $ _eligiendo_cat = True
+        while _eligiendo_cat:
+            python:
+                _items_cats = [
+                    (_mod.etiqueta_categoria(cid, _lang), cid, False, False)
+                    for cid in _mod.obtener_categorias_activas()
+                ]
+                _final_cats = [
+                    (_mod.ui_txt("menu_write", _lang), "__write__", False, False, 20),
+                    (_mod.ui_txt("menu_stay", _lang), "__stay__", False, False, 0),
+                ]
+            show monika at t21
+            call screen mas_gen_scrollable_menu(_items_cats, mas_ui.SCROLLABLE_MENU_TALL_AREA, mas_ui.SCROLLABLE_MENU_XALIGN, *_final_cats)
+            show monika at t11
+            if _return == "__stay__" or not _return:
+                if _es_normal:
+                    call _mas_juego_decir_lista(_mod.flow_lines("stay_normal", _lang))
+                else:
+                    call _mas_juego_decir_lista(_mod.flow_lines("stay_other", _lang))
+                return
+            elif _return == "__write__":
+                $ _juego_elegido_texto = None
+                $ _eligiendo_cat = False
+            else:
+                $ _cat_sel = _return
+                python:
+                    _juegos_cat = _mod.obtener_juegos_de_categoria(_cat_sel)
+                    _items_juegos = [
+                        (_mod.escapar_texto_renpy(_mod.nombre_juego_localizado(j, _lang)), j["id"], False, False)
+                        for j in _juegos_cat
+                    ]
+                    _final_juegos = [
+                        (_mod.ui_txt("menu_back", _lang), False, False, False, 20)
+                    ]
+                show monika at t21
+                call screen mas_gen_scrollable_menu(_items_juegos, mas_ui.SCROLLABLE_MENU_TALL_AREA, mas_ui.SCROLLABLE_MENU_XALIGN, *_final_juegos)
+                show monika at t11
+                if _return:
+                    $ _juego_match = _mod.obtener_juego_por_id(_return)
+                    if _juego_match:
+                        $ _juego_elegido_texto = _mod.nombre_juego_localizado(_juego_match, _lang)
+                        $ _eligiendo_cat = False
+
+    # Menú completo (escribir / recientes / catálogo / quedarse)
+    elif _modo_entrada == "menu" and (_es_normal or _es_upset):
         $ _eligiendo = True
+        $ _opt_write = _mod.ui_txt("menu_write", _lang)
+        $ _opt_recents = _mod.ui_txt("menu_recents", _lang)
+        $ _opt_catalog = _mod.ui_txt("menu_catalog", _lang)
+        $ _opt_stay = _mod.ui_txt("menu_stay", _lang)
 
         while _eligiendo:
             menu:
-                "Escribir el nombre del juego":
+                "[_opt_write]":
                     $ _juego_elegido_texto = None
                     $ _eligiendo = False
 
-                "Elegir de mis juegos recientes" if len(_recientes) > 0:
+                "[_opt_recents]" if len(_recientes) > 0:
                     python:
                         _items_recientes = [
-                            (mas_juego_especifico.escapar_texto_renpy(g), g, False, False)
+                            (_mod.escapar_texto_renpy(g), g, False, False)
                             for g in _recientes
                         ]
                         _final_recientes = [
-                            ("Volver atrás", False, False, False, 20)
+                            (_mod.ui_txt("menu_back", _lang), False, False, False, 20)
                         ]
                     show monika at t21
                     call screen mas_gen_scrollable_menu(_items_recientes, mas_ui.SCROLLABLE_MENU_LOW_AREA, mas_ui.SCROLLABLE_MENU_XALIGN, *_final_recientes)
@@ -1668,14 +2830,14 @@ label bye_jugar_juego_especifico:
                         $ _juego_elegido_texto = _return
                         $ _eligiendo = False
 
-                "Explorar el catálogo por categorías":
+                "[_opt_catalog]":
                     python:
                         _items_cats = [
-                            (cat_label, cat_id, False, False)
-                            for cat_id, cat_label, _md in mas_juego_especifico.CATEGORIAS
+                            (_mod.etiqueta_categoria(cid, _lang), cid, False, False)
+                            for cid in _mod.obtener_categorias_activas()
                         ]
                         _final_cats = [
-                            ("Volver atrás", False, False, False, 20)
+                            (_mod.ui_txt("menu_back", _lang), False, False, False, 20)
                         ]
                     show monika at t21
                     call screen mas_gen_scrollable_menu(_items_cats, mas_ui.SCROLLABLE_MENU_TALL_AREA, mas_ui.SCROLLABLE_MENU_XALIGN, *_final_cats)
@@ -1683,51 +2845,51 @@ label bye_jugar_juego_especifico:
                     if _return:
                         $ _cat_sel = _return
                         python:
-                            _juegos_cat = mas_juego_especifico.obtener_juegos_de_categoria(_cat_sel)
+                            _juegos_cat = _mod.obtener_juegos_de_categoria(_cat_sel)
                             _items_juegos = [
-                                (mas_juego_especifico.escapar_texto_renpy(j["name"]), j["id"], False, False)
+                                (_mod.escapar_texto_renpy(_mod.nombre_juego_localizado(j, _lang)), j["id"], False, False)
                                 for j in _juegos_cat
                             ]
                             _final_juegos = [
-                                ("Volver atrás", False, False, False, 20)
+                                (_mod.ui_txt("menu_back", _lang), False, False, False, 20)
                             ]
                         show monika at t21
                         call screen mas_gen_scrollable_menu(_items_juegos, mas_ui.SCROLLABLE_MENU_TALL_AREA, mas_ui.SCROLLABLE_MENU_XALIGN, *_final_juegos)
                         show monika at t11
                         if _return:
-                            $ _juego_match = mas_juego_especifico.obtener_juego_por_id(_return)
+                            $ _juego_match = _mod.obtener_juego_por_id(_return)
                             if _juego_match:
-                                $ _juego_elegido_texto = _juego_match["name"]
+                                $ _juego_elegido_texto = _mod.nombre_juego_localizado(_juego_match, _lang)
                                 $ _eligiendo = False
 
-                "Mejor me quedo contigo":
-                    if mas_isMoniNormal(higher=True):
-                        m 1hub "¡Oh! ¿De verdad te quedas?"
-                        m 1eka "Me haces muy feliz, [player]."
+                "[_opt_stay]":
+                    if _es_normal:
+                        call _mas_juego_decir_lista(_mod.flow_lines("stay_normal", _lang))
                     else:
-                        m 2eka "Vale... gracias por quedarte."
+                        call _mas_juego_decir_lista(_mod.flow_lines("stay_other", _lang))
                     return
 
     # Si no se eligió desde el selector, pedir texto con mas_input (bloqueando {}[])
     if _juego_elegido_texto is None:
         python:
+            _prompt_in = _mod.ui_txt("input_prompt", _lang)
             try:
                 _juego_elegido_texto = mas_input(
-                    "Introduce el nombre del juego:",
+                    _prompt_in,
                     exclude="{}[]",
                     length=60
                 ).strip()
             except Exception:
-                _juego_elegido_texto = renpy.input("Introduce el nombre del juego:").strip()
+                _juego_elegido_texto = renpy.input(_prompt_in).strip()
 
     # Resolver coincidencia, nombre canónico y registrar historial
     python:
         _nombre_match = None
         if _juego_match is None and _juego_elegido_texto:
-            _juego_match, _nombre_match = mas_juego_especifico.buscar_juego_con_nombre(_juego_elegido_texto)
+            _juego_match, _nombre_match = _mod.buscar_juego_con_nombre(_juego_elegido_texto, _lang)
 
         if _juego_match is not None:
-            _nombre_canonico = _nombre_match if _nombre_match else _juego_match["name"]
+            _nombre_canonico = _nombre_match if _nombre_match else _mod.nombre_juego_localizado(_juego_match, _lang)
             persistent._mas_ultimo_juego_jugado = _nombre_canonico
             persistent._mas_ultimo_juego_id = _juego_match["id"]
             persistent._mas_ultimo_juego_cat = _juego_match["category"]
@@ -1737,62 +2899,48 @@ label bye_jugar_juego_especifico:
             persistent._mas_ultimo_juego_id = None
             persistent._mas_ultimo_juego_cat = None
         else:
-            _nombre_canonico = u"tu juego"
-            persistent._mas_ultimo_juego_jugado = u"tu juego"
+            _nombre_canonico = _mod.ui_txt("default_game_name", _lang)
+            persistent._mas_ultimo_juego_jugado = _nombre_canonico
             persistent._mas_ultimo_juego_id = None
             persistent._mas_ultimo_juego_cat = None
 
-        _nombre_seguro = mas_juego_especifico.escapar_texto_renpy(_nombre_canonico)
-        _veces_jugado = mas_juego_especifico.registrar_partida(_nombre_canonico, persistent) if _juego_elegido_texto else 0
+        _nombre_seguro = _mod.escapar_texto_renpy(_nombre_canonico)
+        _veces_jugado = _mod.registrar_partida(_nombre_canonico, persistent) if _juego_elegido_texto else 0
 
     # --- REACCIÓN DE MONIKA SEGÚN AFECTO Y JUEGO ---
-    if mas_isMoniNormal(higher=True):
+    if _es_normal:
         if _juego_match is not None:
-            $ _lineas_despedida = mas_juego_especifico.obtener_dialogo_despedida(_juego_match, renpy.random)
-            $ _idx = 0
-            while _idx < len(_lineas_despedida):
-                $ _exp_actual, _texto_actual = _lineas_despedida[_idx]
-                $ renpy.show("monika " + _exp_actual)
-                $ _idx += 1
-                $ renpy.say(m, _texto_actual)
+            $ _lineas_despedida = _mod.obtener_dialogo_despedida(_juego_match, renpy.random, _lang)
+            call _mas_juego_decir_lista(_lineas_despedida)
         elif _juego_elegido_texto:
-            $ _rand_gen = renpy.random.randint(1, 3)
-            if _rand_gen == 1:
-                show monika 1eua
-                $ renpy.say(m, u"Oh, no conozco mucho sobre " + _nombre_seguro + u", pero pásalo bien.")
-            elif _rand_gen == 2:
-                show monika 3eua
-                $ renpy.say(m, u"¿" + _nombre_seguro + u"? Suena interesante, espero que sea divertido.")
-            else:
-                show monika 1hua
-                m "Nunca he oído hablar de ese juego, pero confío en tu criterio, [player]."
+            $ _gen_var = renpy.random.choice(_mod.flow_lines("unknown_game", _lang))
+            $ _gen_fmt = [(e, t % {"juego": _nombre_seguro}) for e, t in _gen_var]
+            call _mas_juego_decir_lista(_gen_fmt)
         else:
-            m 2euc "Oh, ¿no me lo vas a decir? Bueno, sea lo que sea, espero que te diviertas mucho."
+            call _mas_juego_decir_lista(_mod.flow_lines("empty_game", _lang))
 
         # Comentario extra de memoria si juega mucho al mismo título
-        if _veces_jugado >= 3 and renpy.random.randint(1, 100) <= 40:
-            show monika 3hub
-            $ renpy.say(m, u"¡Otra vez " + _nombre_seguro + u"! Se nota muchísimo que es uno de tus favoritos, [player].")
+        if getattr(persistent, "_mas_juego_usar_memoria", True) and _veces_jugado >= 3 and renpy.random.randint(1, 100) <= 40:
+            call _mas_juego_decir_lista(_mod.formatear_lineas_flujo("fav_comment", _nombre_seguro, _lang))
 
-    elif mas_isMoniUpset():
+    elif _es_upset:
         if _juego_elegido_texto:
-            show monika 2tsc
-            $ renpy.say(m, u"Bueno... disfruta de " + _nombre_seguro + u".")
+            call _mas_juego_decir_lista(_mod.formatear_lineas_flujo("upset_named", _nombre_seguro, _lang))
         else:
-            m 2tsc "Entiendo. Disfruta de tu juego."
+            call _mas_juego_decir_lista(_mod.flow_lines("upset_empty", _lang))
         return "quit"
 
-    elif mas_isMoniDis():
-        m 6ekc "Por favor...{w=0.5} no te olvides de volver conmigo."
+    elif _es_dis:
+        call _mas_juego_decir_lista(_mod.flow_lines("dis_bye", _lang))
         return "quit"
 
     else:
-        m 6ckc "..."
+        call _mas_juego_decir_lista(_mod.flow_lines("broken_bye", _lang))
         return "quit"
 
     # --- LÓGICA DE SEGUNDO PLANO (BRB) SEGÚN AJUSTES ---
     python:
-        _modo_brb = persistent._mas_juego_brb_modo
+        _modo_brb = getattr(persistent, "_mas_juego_brb_modo", "ask")
         if _modo_brb == "ask":
             _preguntar_brb = True
         elif _modo_brb == "never":
@@ -1801,29 +2949,25 @@ label bye_jugar_juego_especifico:
             _preguntar_brb = (renpy.random.randint(1, 100) <= 50)
 
     if _preguntar_brb:
-        m 1eud "Oye, estaba pensando una cosa..."
-        m 3eka "¿Te importaría si me quedo en segundo plano mientras juegas?"
-        m 3ekb "Me gustaría mucho acompañarte, aunque no pueda hablarte mientras estás en el otro juego."
+        call _mas_juego_decir_lista(_mod.flow_lines("brb_ask", _lang))
+        $ _opt_brb_yes = _mod.ui_txt("menu_brb_yes", _lang)
+        $ _opt_brb_no = _mod.ui_txt("menu_brb_no", _lang)
         menu:
-            "Claro, quédate":
+            "[_opt_brb_yes]":
                 python:
                     import datetime
                     persistent._mas_juego_brb_inicio = datetime.datetime.now()
-                m 1hub "¡Gracias! Me hace mucha ilusión poder estar aquí contigo aunque estés haciendo otra cosa."
                 if mas_isMoniEnamored(higher=True):
-                    m 1hua "¡Diviértete mucho, [player]! Aquí te espero~"
+                    call _mas_juego_decir_lista(_mod.flow_lines("brb_accept_enamored", _lang))
                 else:
-                    m 1hua "¡Diviértete mucho!"
+                    call _mas_juego_decir_lista(_mod.flow_lines("brb_accept_normal", _lang))
                 $ mas_idle_mailbox.send_idle_cb("idle_custom_juego_callback")
                 return "idle"
-            "Prefiero que no":
-                m 1ekc "Entiendo. No te preocupes, no quiero gastar recursos de tu ordenador innecesariamente."
-                m 1eua "Te estaré esperando aquí hasta que termines."
-                m 1hua "¡Hasta luego, [player]!"
+            "[_opt_brb_no]":
+                call _mas_juego_decir_lista(_mod.flow_lines("brb_decline", _lang))
                 return "quit"
     else:
-        m 1eua "Te estaré esperando aquí hasta que termines."
-        m 1hua "¡Hasta luego, [player]!"
+        call _mas_juego_decir_lista(_mod.flow_lines("quit_normal", _lang))
         return "quit"
 
 
@@ -1832,74 +2976,49 @@ label bye_jugar_juego_especifico:
 # ==============================================================================
 label idle_custom_juego_callback:
     python:
-        _nombre_raw = persistent._mas_ultimo_juego_jugado if persistent._mas_ultimo_juego_jugado else u"tu juego"
-        _nombre_seguro = mas_juego_especifico.escapar_texto_renpy(_nombre_raw)
+        _mod = mas_juego_especifico
+        _lang = _mod.obtener_idioma_activo(persistent)
+        _usar_afecto = bool(getattr(persistent, "_mas_juego_usar_afecto", True))
+        _es_normal = (not _usar_afecto) or mas_isMoniNormal(higher=True)
+        _es_upset = _usar_afecto and mas_isMoniUpset()
+        _es_dis = _usar_afecto and mas_isMoniDis()
+
+        _nombre_raw = persistent._mas_ultimo_juego_jugado if persistent._mas_ultimo_juego_jugado else _mod.ui_txt("default_game_name", _lang)
+        _nombre_seguro = _mod.escapar_texto_renpy(_nombre_raw)
         _juego_id_ret = persistent._mas_ultimo_juego_id
         _cat_id_ret = persistent._mas_ultimo_juego_cat
 
-        _minutos_jugados = mas_juego_especifico.calcular_minutos_brb(persistent._mas_juego_brb_inicio)
+        _minutos_jugados = _mod.calcular_minutos_brb(persistent._mas_juego_brb_inicio)
         persistent._mas_juego_brb_inicio = None
         _min_enteros = int(round(_minutos_jugados))
 
-    if mas_isMoniNormal(higher=True):
-        # Reacción según la duración real de la sesión
+    if _es_normal:
         if _minutos_jugados < 2.0:
-            m 1wud "¡Anda! ¿Pero ya has vuelto?"
-            show monika 2tsu
-            $ renpy.say(m, u"¿Has durado tan poco en " + _nombre_seguro + u"? No me digas que te has enfadado y has quitado el juego nada más empezar...")
-            m 1hua "Bueno, no pasa nada, yo encantada de tenerte aquí tan rápido."
-
+            call _mas_juego_decir_lista(_mod.formatear_lineas_flujo("ret_under_2", _nombre_seguro, _lang))
         elif _minutos_jugados < 10.0:
-            m 1eua "¡Hola de nuevo, [player]!"
-            show monika 3eka
-            $ renpy.say(m, u"Ha sido una partida bastante rápida a " + _nombre_seguro + u", ¿verdad?")
-            m 1hub "Espero que al menos te haya servido para despejarte un poco."
-
+            call _mas_juego_decir_lista(_mod.formatear_lineas_flujo("ret_under_10", _nombre_seguro, _lang))
         elif _minutos_jugados < 30.0:
-            m 1hub "¡Bienvenido de vuelta, [player]!"
-            show monika 1eua
-            $ renpy.say(m, u"¿Qué tal te ha ido en " + _nombre_seguro + u"?")
-            m 3eka "Espero que hayas conseguido ganar o avanzar lo que querías."
-
+            call _mas_juego_decir_lista(_mod.formatear_lineas_flujo("ret_under_30", _nombre_seguro, _lang))
         elif _minutos_jugados < 60.0:
-            show monika 1eua
-            $ renpy.say(m, u"¡Hola! Veo que te has echado un buen rato con " + _nombre_seguro + u".")
             if _min_enteros >= 40:
-                m 3eua "Casi una horita ya... espero que la hayas disfrutado un montón."
+                call _mas_juego_decir_lista(_mod.formatear_lineas_flujo("ret_40_60", _nombre_seguro, _lang))
             else:
-                m 3eua "Más de media hora seguida... espero que no se te haya hecho corta."
-            m 1hua "Acuérdate de pestañear un poco y relajar la vista ahora que estás conmigo."
-
+                call _mas_juego_decir_lista(_mod.formatear_lineas_flujo("ret_30_40", _nombre_seguro, _lang))
         elif _minutos_jugados < 120.0:
-            show monika 1wud
-            $ renpy.say(m, u"¡Vaya! Más de una hora jugando a " + _nombre_seguro + u"...")
-            m 3tsu "Se nota que te has metido de lleno en la partida, ¿eh?"
-            m 3eka "Estira un poco los brazos y la espalda, que estar tanto rato concentrado pasa factura."
-            m 1hua "Me alegro mucho de que vuelvas a hacerme compañía."
-
+            call _mas_juego_decir_lista(_mod.formatear_lineas_flujo("ret_under_120", _nombre_seguro, _lang))
         else:
-            show monika 2wud
-            $ renpy.say(m, u"¡Por fin apareces! Llevas horas enteras jugando a " + _nombre_seguro + u"...")
-            m 2tsu "Empezaba a pensar que te habías olvidado de que seguía aquí esperando."
-            m 3eka "Supongo que la sesión ha estado muy intensa. Ahora descansa un poco de la pantalla, bebe agua y pasa un rato tranquilo conmigo, ¿vale?"
+            call _mas_juego_decir_lista(_mod.formatear_lineas_flujo("ret_over_120", _nombre_seguro, _lang))
 
-        # Comentario adicional contextual según el juego o su categoría
-        if _minutos_jugados >= 2.0 and (_juego_id_ret or _cat_id_ret):
-            $ _lineas_ret = mas_juego_especifico.obtener_dialogo_retorno(_juego_id_ret, _cat_id_ret, _nombre_seguro, renpy.random)
-            $ _idx_ret = 0
-            while _idx_ret < len(_lineas_ret):
-                $ _exp_r, _txt_r = _lineas_ret[_idx_ret]
-                $ renpy.show("monika " + _exp_r)
-                $ _idx_ret += 1
-                $ renpy.say(m, _txt_r)
+        # Comentario contextual según el juego o su categoría
+        if getattr(persistent, "_mas_juego_usar_memoria", True) and _minutos_jugados >= 2.0 and (_juego_id_ret or _cat_id_ret):
+            $ _lineas_ret = _mod.obtener_dialogo_retorno(_juego_id_ret, _cat_id_ret, _nombre_seguro, renpy.random, _lang)
+            call _mas_juego_decir_lista(_lineas_ret)
 
-    elif mas_isMoniUpset():
-        m 2tsc "¿Ya has terminado de jugar, [player]?"
-
-    elif mas_isMoniDis():
-        m 6ekd "Oh...{w=0.5} Has vuelto conmigo..."
-
+    elif _es_upset:
+        call _mas_juego_decir_lista(_mod.flow_lines("ret_upset", _lang))
+    elif _es_dis:
+        call _mas_juego_decir_lista(_mod.flow_lines("ret_dis", _lang))
     else:
-        m 6ckc "..."
+        call _mas_juego_decir_lista(_mod.flow_lines("ret_broken", _lang))
 
     return

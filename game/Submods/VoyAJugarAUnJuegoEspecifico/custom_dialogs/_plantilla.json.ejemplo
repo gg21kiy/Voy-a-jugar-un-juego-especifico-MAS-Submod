@@ -1,0 +1,35 @@
+{
+  "pack_name": "Mis Juegos Personalizados",
+  "author": "TuNombre",
+  "games": [
+    {
+      "id": "mi_juego_favorito",
+      "name": "Mi Juego Favorito",
+      "category": "custom",
+      "priority": 2,
+      "aliases": [
+        "mi juego favorito",
+        "juego favorito"
+      ],
+      "exact_aliases": [
+        "mjf"
+      ],
+      "dialogues": [
+        [
+          ["1hub", "¡Oh, vas a jugar a Mi Juego Favorito, [player]!"],
+          ["1hua", "¡Pásalo en grande y cuéntame qué tal cuando vuelvas!"]
+        ],
+        [
+          ["3eua", "¿Otra partida a Mi Juego Favorito?"],
+          ["2tsu", "Recuerda no olvidarte de mí mientras juegas."]
+        ]
+      ],
+      "return_lines": [
+        [
+          ["1eua", "¿Qué tal fue tu partida de %(juego)s, [player]?"],
+          ["1hua", "Me alegro mucho de tenerte de vuelta."]
+        ]
+      ]
+    }
+  ]
+}

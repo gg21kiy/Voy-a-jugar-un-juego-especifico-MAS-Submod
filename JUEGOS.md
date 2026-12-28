@@ -1,11 +1,15 @@
 # 🎮 Catálogo de Juegos Compatibles
 
-A continuación se detalla la lista completa de videojuegos que el submod reconoce actualmente (**75 entradas**). En el cuadro de diálogo, puedes introducir el **nombre principal**, usar cualquiera de los **alias y abreviaturas** indicados (`en este formato`) o seleccionarlo directamente desde el menú por categorías.
+[🇪🇸 Español](JUEGOS.md) • [🇬🇧 English](GAMES.md) • [🎨 Guía `custom_dialogs`](game/Submods/VoyAJugarAUnJuegoEspecifico/GUIA_DIALOGOS_PERSONALIZADOS.md)
+
+A continuación se detalla la lista completa de videojuegos integrados que el submod reconoce de serie (**75 entradas**). En el cuadro de diálogo, puedes introducir el **nombre principal**, usar cualquiera de los **alias y abreviaturas** indicados (`en este formato`) o seleccionarlo directamente desde el menú por categorías.
 
 > [!NOTE]
 > **Normalización inteligente:** No hace falta preocuparse por mayúsculas, tildes ni signos de puntuación (`Pokémon`, `Garry's Mod`, `Counter-Strike`, `Plants vs. Zombies`, `CS:GO`, etc. se reconocen automáticamente).
 >
-> Este archivo se genera automáticamente desde `CATALOGO_JUEGOS` con `python3 tools/test_y_generar_juegos.py --generar-md`.
+> **¿Falta tu juego favorito?** Desde la **v2.0.0** puedes añadir cualquier juego o sobrescribir diálogos con archivos `.json` dentro de `game/Submods/VoyAJugarAUnJuegoEspecifico/custom_dialogs/` (ver [GUIA_DIALOGOS_PERSONALIZADOS.md](game/Submods/VoyAJugarAUnJuegoEspecifico/GUIA_DIALOGOS_PERSONALIZADOS.md)).
+>
+> Este archivo se genera automáticamente desde `CATALOGO_BASE` con `python3 tools/test_y_generar_juegos.py --generar-md`.
 
 ---
 
@@ -113,3 +117,9 @@ A continuación se detalla la lista completa de videojuegos que el submod recono
 * **Portal** (`portal`, `portal 2`)
 * **Doki Doki Literature Club** (`doki doki`, `doki doki literature club`, `ddlc`, `ddlc plus`)
 * **Rec Room** (`rec room`, `rr`)
+
+---
+
+### 🎨 Personalizados (`custom_dialogs`)
+* **Juego de Prueba** (`juego de prueba`, `test game`, `test mod`, `mi juego custom`) — incluido en `custom_dialogs/ejemplo_prueba.json` (se puede activar/desactivar desde `Ajustes ➔ Submods`).
+* ¡Añade todos los juegos que quieras siguiendo la [Guía de Diálogos Personalizados](game/Submods/VoyAJugarAUnJuegoEspecifico/GUIA_DIALOGOS_PERSONALIZADOS.md)!

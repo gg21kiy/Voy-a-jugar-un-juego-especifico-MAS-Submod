@@ -1,0 +1,51 @@
+{
+  "pack_name": "Ejemplo de Prueba / Sample Pack",
+  "author": "gg21kiy",
+  "games": [
+    {
+      "id": "ejemplo_juego_prueba",
+      "name": "Juego de Prueba",
+      "name_en": "Test Game",
+      "category": "custom",
+      "priority": 2,
+      "aliases": [
+        "juego de prueba",
+        "test game",
+        "test mod",
+        "mi juego custom"
+      ],
+      "dialogues": [
+        [
+          ["1hub", "¡Genial, [player]! Has cargado correctamente tu primer diálogo personalizado desde custom_dialogs."],
+          ["3eua", "Puedes editar o crear tus propios archivos .json dentro de la carpeta custom_dialogs y recargarlos desde Ajustes → Submods."]
+        ],
+        [
+          ["1eua", "¡El sistema de diálogos personalizados funciona a la perfección, [player]!"],
+          ["1hua", "Si ya no quieres ver este juego de ejemplo, puedes desactivarlo en Ajustes → Submods o borrar ejemplo_prueba.json."]
+        ]
+      ],
+      "dialogues_en": [
+        [
+          ["1hub", "Awesome, [player]! You successfully loaded your first custom dialogue from custom_dialogs."],
+          ["3eua", "You can edit or add your own .json files inside custom_dialogs and live-reload them from Settings → Submods."]
+        ],
+        [
+          ["1eua", "The custom dialogue system is working smoothly, [player]!"],
+          ["1hua", "Whenever you don't need this sample game anymore, toggle it off in Settings → Submods or delete ejemplo_prueba.json."]
+        ]
+      ],
+      "return_lines": [
+        [
+          ["1hub", "¡Bienvenido de vuelta desde %(juego)s, [player]!"],
+          ["1hua", "El diálogo de regreso personalizado también funciona correctamente."]
+        ]
+      ],
+      "return_lines_en": [
+        [
+          ["1hub", "Welcome back from %(juego)s, [player]!"],
+          ["1hua", "Your custom BRB return dialogue works great too."]
+        ]
+      ]
+    }
+  ]
+}
