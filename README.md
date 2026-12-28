@@ -84,5 +84,5 @@ Este proyecto se distribuye bajo la [Licencia MIT](LICENSE).
 ## 🤝 Créditos y Agradecimientos
 
 * Desarrollado por **[@gg21kiy](https://github.com/gg21kiy)**.
-* Este submod surgió dentro de la comunidad de **Encoders Club**. Únete a su servidor de Discord aquí: **[Discord de Encoders Club](https://discord.gg/UHFQS2CQe)**.
+* Este submod surgió dentro de la comunidad de **Encoders Club**. Únete a su servidor de Discord aquí: **[Discord de Encoders Club](https://discord.gg/KRZ4JnwvaF))**.
 * Hecho para la plataforma de **[Monika After Story](https://github.com/Monika-After-Story/MonikaModDev)**.
