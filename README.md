@@ -8,7 +8,7 @@
 [![MAS Compatible](https://img.shields.io/badge/MAS-v0.12.0+-ff7eb9?style=for-the-badge&logo=renpy&logoColor=white)](https://github.com/Monika-After-Story/MonikaModDev)
 [![Version](https://img.shields.io/badge/Versi%C3%B3n-2.0.0-blue?style=for-the-badge)](https://github.com/gg21kiy/Voy-a-jugar-un-juego-especifico-MAS-Submod/releases/latest)
 [![Languages](https://img.shields.io/badge/Idiomas-ES%20%2F%20EN-blueviolet?style=for-the-badge)](README-EN.md)
-[![Platform](https://img.shields.io/badge/PC%20%26%20M%C3%B3vil-Android%20%2F%20JoiPlay-orange?style=for-the-badge)](#-uso-en-móvil-android--joiplay)
+[![Platform](https://img.shields.io/badge/PC%20%26%20M%C3%B3vil-Android-orange?style=for-the-badge)](#-uso-en-móvil-android--joiplay)
 [![Plugin Compatible](https://img.shields.io/badge/Submod_Updater_Plugin-Compatible-success?style=for-the-badge)](https://github.com/Booplicate/MAS-Submods-SubmodUpdaterPlugin/)
 [![License](https://img.shields.io/badge/Licencia-MIT-green?style=for-the-badge)](LICENSE)
 
