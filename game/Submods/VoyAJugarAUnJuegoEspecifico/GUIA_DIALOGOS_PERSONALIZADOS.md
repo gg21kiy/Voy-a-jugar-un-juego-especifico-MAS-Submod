@@ -1,6 +1,6 @@
 # 🎨 Guía para Crear tus Propios Diálogos (`custom_dialogs`)
 
-Esta guía te explica paso a paso cómo añadir tus propios videojuegos (o cambiar los diálogos de juegos ya incluidos) tanto en **PC** como en **móvil (Android / JoiPlay)** sin riesgo de romper Monika After Story.
+Esta guía te explica paso a paso cómo añadir tus propios videojuegos (o cambiar los diálogos de juegos ya incluidos) tanto en **PC** como en **móvil** sin riesgo de romper Monika After Story.
 
 ---
 
@@ -114,9 +114,8 @@ Puedes poner **un solo juego**, **una lista de juegos**, o un **pack** con vario
 
 ---
 
-## 📱 Consejos para móvil (Android / JoiPlay)
+## 💡 Consejos útiles
 
-- En **Ajustes → Submods**, pulsa **Aplicar perfil Móvil**: configura automáticamente la entrada directa al catálogo (sin depender del teclado táctil) y desactiva el modo en segundo plano (BRB) para evitar que Android cierre la app.
 - Guarda tus archivos `.json` siempre con codificación **UTF-8** para que las tildes y `ñ` se vean bien.
 - Si estás actualizando desde la v1.6.0 o anterior, recuerda borrar el archivo antiguo suelto `game/Submods/VoyAJugarAUnJuegoEspecifico.rpy` (y su `.rpyc`) para evitar el aviso de submod duplicado.
 

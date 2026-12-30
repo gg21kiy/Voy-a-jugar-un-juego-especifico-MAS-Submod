@@ -2,7 +2,7 @@
 
 [🇪🇸 Español](JUEGOS.md) • [🇬🇧 English](GAMES.md) • [🎨 Custom Dialogues Guide](game/Submods/VoyAJugarAUnJuegoEspecifico/CUSTOM_DIALOGS_GUIDE.md)
 
-Below is the complete list of built-in video games recognized out of the box (**75 entries**). You can type the **main title**, use any of the listed **aliases and abbreviations** (`in this format`), or pick directly from the in-game category catalog (touch-friendly for mobile).
+Below is the complete list of built-in video games recognized out of the box (**75 entries**). You can type the **main title**, use any of the listed **aliases and abbreviations** (`in this format`), or pick directly from the in-game category catalog.
 
 > [!NOTE]
 > **Smart normalization:** Case, accents, and punctuation are ignored automatically (`Pokémon`, `Garry's Mod`, `Counter-Strike`, `Plants vs. Zombies`, `CS:GO`, etc. all match seamlessly).

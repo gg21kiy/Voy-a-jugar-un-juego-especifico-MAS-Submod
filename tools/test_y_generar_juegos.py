@@ -484,10 +484,14 @@ def ejecutar_pruebas(ns):
     ciclar_idioma(p)
     check(p._mas_juego_idioma == "auto", "Ciclo idioma 3 debería volver a auto")
 
-    ns["aplicar_perfil_movil"](p)
-    check(p._mas_juego_modo_entrada == "catalog" and p._mas_juego_brb_modo == "never", "aplicar_perfil_movil falló")
-    ns["aplicar_perfil_pc"](p)
-    check(p._mas_juego_modo_entrada == "menu" and p._mas_juego_brb_modo == "ask", "aplicar_perfil_pc falló")
+    # Verificar que en móvil se mantienen TODAS las funciones completas (menú + BRB activo)
+    p_mob = DummyPersistent()
+    p_mob._mas_juego_modo_entrada = None
+    p_mob._mas_juego_brb_modo = None
+    ns["renpy"] = DummyRenpy(ROOT_DIR, android=True)
+    ns["inicializar_en_arranque"](p_mob)
+    check(p_mob._mas_juego_modo_entrada == "menu", "Móvil debe mantener modo de entrada completo por defecto")
+    check(p_mob._mas_juego_brb_modo == "ask", "Móvil debe mantener BRB activo ('ask') por defecto")
 
     check(comparar_ver("2.0.0", "2.1.0") == -1, "comparar_versiones 2.0.0 vs 2.1.0")
     check(comparar_ver("2.0.0", "v2.0.0") == 0, "comparar_versiones 2.0.0 vs v2.0.0")
@@ -663,7 +667,7 @@ def generar_catalogo_md(ns, lang="es"):
             "",
             "[🇪🇸 Español](JUEGOS.md) • [🇬🇧 English](GAMES.md) • [🎨 Custom Dialogues Guide](game/Submods/VoyAJugarAUnJuegoEspecifico/CUSTOM_DIALOGS_GUIDE.md)",
             "",
-            "Below is the complete list of built-in video games recognized out of the box (**{} entries**). You can type the **main title**, use any of the listed **aliases and abbreviations** (`in this format`), or pick directly from the in-game category catalog (touch-friendly for mobile).".format(len(catalogo)),
+            "Below is the complete list of built-in video games recognized out of the box (**{} entries**). You can type the **main title**, use any of the listed **aliases and abbreviations** (`in this format`), or pick directly from the in-game category catalog.".format(len(catalogo)),
             "",
             "> [!NOTE]",
             "> **Smart normalization:** Case, accents, and punctuation are ignored automatically (`Pokémon`, `Garry's Mod`, `Counter-Strike`, `Plants vs. Zombies`, `CS:GO`, etc. all match seamlessly).",

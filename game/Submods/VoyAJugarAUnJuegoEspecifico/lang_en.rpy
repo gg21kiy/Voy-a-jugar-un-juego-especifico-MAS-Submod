@@ -13,7 +13,7 @@ init -6 python in mas_juego_especifico:
     LOCALES["en"] = {
         "lang_name": u"English",
         "event_prompt": u"I'm going to play a specific game",
-        "submod_desc": u"Custom farewells and returns for 75+ games, custom_dialogs folder (.json/.rpy), PC/Mobile profiles, GitHub update verifier, and diagnostics.",
+        "submod_desc": u"Custom farewells and returns for 75+ games, custom_dialogs folder (.json/.rpy), ES/EN support, GitHub update verifier, and diagnostics.",
         "categories": {
             "custom":        (u"Custom (custom_dialogs)", u"🎨 Custom (`custom_dialogs`)"),
             "terror":        (u"Horror & Survival", u"👻 Horror & Survival"),
@@ -31,11 +31,11 @@ init -6 python in mas_juego_especifico:
             "env_android": u"Android / Mobile",
             "env_pc": u"PC",
             "entry_menu": u"Full menu (type / recents / catalog)",
-            "entry_catalog": u"Direct to catalog (best for mobile)",
+            "entry_catalog": u"Direct to catalog",
             "entry_input": u"Direct to keyboard",
             "brb_ask": u"Always ask",
             "brb_random": u"Random (50%)",
-            "brb_never": u"Never ask (best for mobile)",
+            "brb_never": u"Never ask",
             "on": u"Enabled",
             "off": u"Disabled",
 
@@ -43,10 +43,6 @@ init -6 python in mas_juego_especifico:
             "summary_line": u"v{ver}  |  Platform: {env}  |  Games: {base} built-in + {custom} custom",
             "stats_line": u"Logged sessions: {total}  |  Favorite: {fav} ({veces}x)",
             "stats_empty": u"No gaming sessions logged yet.",
-            "btn_profile_mobile": u"Apply Mobile profile (catalog + no BRB)",
-            "btn_profile_pc": u"Apply PC profile (full menu + BRB)",
-            "profile_applied_mobile": u"Mobile profile applied: direct catalog and BRB disabled.",
-            "profile_applied_pc": u"PC profile applied: full menu and always ask for BRB.",
             "btn_lang": u"Language / Idioma: {0}",
             "btn_entry": u"Entry mode: {0}",
             "btn_brb": u"Background mode (BRB): {0}",

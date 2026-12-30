@@ -13,7 +13,7 @@ init -6 python in mas_juego_especifico:
     LOCALES["es"] = {
         "lang_name": u"Español",
         "event_prompt": u"Voy a jugar a un juego específico",
-        "submod_desc": u"Despedidas y regresos personalizados para más de 75 juegos, carpeta custom_dialogs (.json/.rpy), perfiles PC/Móvil, verificador de GitHub y diagnósticos.",
+        "submod_desc": u"Despedidas y regresos personalizados para más de 75 juegos, carpeta custom_dialogs (.json/.rpy), soporte ES/EN, verificador de GitHub y diagnósticos.",
         "categories": {
             "custom":        (u"Personalizados (custom_dialogs)", u"🎨 Personalizados (`custom_dialogs`)"),
             "terror":        (u"Terror y Tensión", u"👻 Terror y Tensión"),
@@ -31,11 +31,11 @@ init -6 python in mas_juego_especifico:
             "env_android": u"Android / Móvil",
             "env_pc": u"PC",
             "entry_menu": u"Menú completo (escribir / recientes / catálogo)",
-            "entry_catalog": u"Directo al catálogo (ideal móvil)",
+            "entry_catalog": u"Directo al catálogo",
             "entry_input": u"Directo al teclado",
             "brb_ask": u"Preguntar siempre",
             "brb_random": u"Aleatorio (50%)",
-            "brb_never": u"Nunca preguntar (ideal móvil)",
+            "brb_never": u"Nunca preguntar",
             "on": u"Activado",
             "off": u"Desactivado",
 
@@ -43,10 +43,6 @@ init -6 python in mas_juego_especifico:
             "summary_line": u"v{ver}  |  Entorno: {env}  |  Juegos: {base} base + {custom} personalizados",
             "stats_line": u"Partidas registradas: {total}  |  Favorito: {fav} ({veces}x)",
             "stats_empty": u"Todavía no hay partidas registradas en el historial.",
-            "btn_profile_mobile": u"Aplicar perfil Móvil (catálogo + sin BRB)",
-            "btn_profile_pc": u"Aplicar perfil PC (menú completo + BRB)",
-            "profile_applied_mobile": u"Perfil Móvil aplicado: catálogo directo y BRB desactivado.",
-            "profile_applied_pc": u"Perfil PC aplicado: menú completo y preguntar BRB siempre.",
             "btn_lang": u"Idioma / Language: {0}",
             "btn_entry": u"Modo de entrada: {0}",
             "btn_brb": u"Segundo plano (BRB): {0}",

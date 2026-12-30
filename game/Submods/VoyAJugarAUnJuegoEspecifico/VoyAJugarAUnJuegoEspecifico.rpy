@@ -10,7 +10,7 @@ init -990 python in mas_submod_utils:
     h_submod = Submod(
         author="gg21kiy",
         name="Voy a jugar a un juego específico submod",
-        description="Despedidas y regresos personalizados para más de 75 juegos, carpeta custom_dialogs (.json/.rpy), perfiles PC/Móvil, verificador de GitHub y diagnósticos.",
+        description="Despedidas y regresos personalizados para más de 75 juegos, carpeta custom_dialogs (.json/.rpy), soporte ES/EN, verificador de GitHub y diagnósticos.",
         version="2.0.0",
         settings_pane="mas_juego_especifico_settings"
     )
@@ -1834,7 +1834,7 @@ init -5 python in mas_juego_especifico:
 
         archivos_vistos = set()
 
-        # 1. Escaneo directo en sistema de archivos (PC / JoiPlay / Android carpeta game/)
+        # 1. Escaneo directo en sistema de archivos (PC / móvil carpeta game/)
         carpeta = ruta_carpeta if ruta_carpeta is not None else obtener_ruta_custom_dialogs()
         if carpeta and os.path.isdir(carpeta):
             try:
@@ -2157,20 +2157,18 @@ init -5 python in mas_juego_especifico:
             pass
 
     # ==========================================================================
-    # AJUSTES, PERFILES PC/MÓVIL Y MIGRACIÓN
+    # AJUSTES Y MIGRACIÓN
     # ==========================================================================
     def inicializar_en_arranque(persistent_obj):
-        """Migra ajustes de v1.6.0, aplica valores iniciales PC/Móvil y carga custom_dialogs."""
+        """Migra ajustes de v1.6.0, aplica valores iniciales completos y carga custom_dialogs."""
         if getattr(persistent_obj, "_mas_juego_modo_entrada", None) not in ("menu", "catalog", "input"):
-            if es_movil():
-                persistent_obj._mas_juego_modo_entrada = "catalog"
-            elif getattr(persistent_obj, "_mas_juego_mostrar_selector", True):
+            if getattr(persistent_obj, "_mas_juego_mostrar_selector", True):
                 persistent_obj._mas_juego_modo_entrada = "menu"
             else:
                 persistent_obj._mas_juego_modo_entrada = "input"
 
         if getattr(persistent_obj, "_mas_juego_brb_modo", None) not in ("ask", "random", "never"):
-            persistent_obj._mas_juego_brb_modo = "never" if es_movil() else "ask"
+            persistent_obj._mas_juego_brb_modo = "ask"
 
         recargar_dialogos_personalizados(persistent_obj)
         sincronizar_textos_mas(persistent_obj)
@@ -2234,28 +2232,6 @@ init -5 python in mas_juego_especifico:
         elif modo == "never":
             return ui_txt("brb_never")
         return ui_txt("brb_ask")
-
-    def aplicar_perfil_movil(persistent_obj):
-        code = obtener_idioma_activo(persistent_obj)
-        persistent_obj._mas_juego_modo_entrada = "catalog"
-        persistent_obj._mas_juego_mostrar_selector = True
-        persistent_obj._mas_juego_brb_modo = "never"
-        try:
-            store._mas_juego_reload_msg = ui_txt("profile_applied_mobile", code)
-            renpy.restart_interaction()
-        except Exception:
-            pass
-
-    def aplicar_perfil_pc(persistent_obj):
-        code = obtener_idioma_activo(persistent_obj)
-        persistent_obj._mas_juego_modo_entrada = "menu"
-        persistent_obj._mas_juego_mostrar_selector = True
-        persistent_obj._mas_juego_brb_modo = "ask"
-        try:
-            store._mas_juego_reload_msg = ui_txt("profile_applied_pc", code)
-            renpy.restart_interaction()
-        except Exception:
-            pass
 
     def calcular_minutos_brb(inicio):
         if not inicio:
@@ -2435,7 +2411,7 @@ init -5 python in mas_juego_especifico:
         return lineas
 
     def obtener_chips_prueba():
-        """Devuelve botones rápidos táctiles para el probador de detección (ideal móvil)."""
+        """Devuelve botones rápidos de ejemplo para el probador de detección."""
         chips = [u"Dark Souls", u"GTA VC", u"Pokémon", u"SM64CoopDX", u"Lost Ark"]
         for j in _JUEGOS_JSON[:2]:
             nom = nombre_juego_localizado(j)
@@ -2474,16 +2450,6 @@ screen mas_juego_especifico_settings():
         text _mod.ui_txt("summary_line").format(ver=_mod.SUBMOD_VERSION, env=_env_lbl, base=_n_base, custom=_n_custom):
             style "main_menu_version"
             xalign 0.0
-
-        # Perfiles rápidos de 1 toque (Móvil / PC)
-        hbox:
-            spacing 16
-            textbutton _mod.ui_txt("btn_profile_mobile"):
-                selected (persistent._mas_juego_modo_entrada == "catalog" and persistent._mas_juego_brb_modo == "never")
-                action Function(_mod.aplicar_perfil_movil, persistent)
-            textbutton _mod.ui_txt("btn_profile_pc"):
-                selected (persistent._mas_juego_modo_entrada == "menu" and persistent._mas_juego_brb_modo == "ask")
-                action Function(_mod.aplicar_perfil_pc, persistent)
 
         # Ajustes principales
         textbutton _mod.ui_txt("btn_lang").format(_lang_lbl):
@@ -2755,7 +2721,7 @@ label bye_jugar_juego_especifico:
     $ _modo_entrada = getattr(persistent, "_mas_juego_modo_entrada", "menu") or "menu"
     $ _recientes = persistent._mas_juegos_recientes if isinstance(persistent._mas_juegos_recientes, list) else []
 
-    # Modo directo al catálogo (ideal móvil: sin teclado)
+    # Modo directo al catálogo
     if _modo_entrada == "catalog" and (_es_normal or _es_upset):
         $ _eligiendo_cat = True
         while _eligiendo_cat:

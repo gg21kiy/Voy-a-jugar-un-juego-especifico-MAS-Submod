@@ -1,6 +1,6 @@
 # 🎨 Custom Dialogues Guide (`custom_dialogs`)
 
-This guide walks you through adding your own video games (or overriding built-in ones) on both **PC** and **Mobile (Android / JoiPlay)** without risking a Monika After Story crash.
+This guide walks you through adding your own video games (or overriding built-in ones) on both **PC** and **Mobile** without risking a Monika After Story crash.
 
 ---
 
@@ -100,9 +100,9 @@ You can define a **single game**, a **list of games**, or a **pack** (recommende
 
 ---
 
-## 🧪 Testing & Mobile Tips
+## 🧪 Testing & Tips
 
 1. Open **Settings → Submods → Voy a jugar a un juego específico submod**.
-2. Tap **Apply Mobile profile** on Android/JoiPlay to jump straight into the touch-friendly catalog and disable background BRB.
-3. Use **Reload custom_dialogs**, **Verify installation & custom dialogs**, and **Test game detection** to validate your JSON files live.
+2. Use **Reload custom_dialogs**, **Verify installation & custom dialogs**, and **Test game detection** to validate your JSON files live.
+3. Always save `.json` files in **UTF-8** encoding.
 4. *(Advanced)* Modders can also register dynamic `.rpy` games using `store.mas_juego_especifico.registrar_juego(...)` (see `custom_dialogs/_ejemplo_avanzado.rpy.ejemplo`).
